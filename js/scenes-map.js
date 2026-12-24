@@ -92,12 +92,28 @@ Scenes.map = (sc, { from, unlocked, page } = {}) => {
     await sc.wait(250);
     Game.go(p.id);
   }
+  // Letters from Duck: tap him, or simply go on playing.
+  const duck = postmanCalls(sc, async b => {
+    if (leaving) return;
+    leaving = sc.busy = true;
+    Sfx.animal('duck'); hop(b);
+    await sc.lines(["Let's open the letters!"], { now: true });
+    await sc.wait(250);
+    Game.go('mail');
+  });
   sc.resume = () => { if (!leaving) sc.lines([here ? called : "Let's go on!"]); };
 
   (async () => {
     await sc.wait(500);
     if (leaving || !way) return;
     way.classList.add('next');
+    if (duck && !Store.s.mail.called) {          // he is announced once a day
+      Store.s.mail.called = true; Store.save();
+      Sfx.animal('duck'); hop(duck);
+      await sc.lines(['Quack, quack!', 'Look! Duck has letters for you!']);
+      if (!leaving) showHand(sc, duck);
+      return;
+    }
     if (!here) {
       const ride = goal.page > page ? RIDES[page] : RIDES[page - 1];
       ride.sound(); hop(way);

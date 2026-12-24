@@ -27,7 +27,8 @@ Scenes.cave = async sc => {
     word = run.list[run.i];
     Store.count(word, 'heard');
     const nook = sc.add(el('div', 'nook'));
-    const card = sc.add(button(`echo-card k-${kindOf(word)}`, wordArt(word), word), nook);
+    const card = sc.add(button(`echo-card k-${kindOf(word)}`, wordArt(word) + spell(word), word), nook);
+    card.classList.toggle('with-word', !!$('.spell', card));
     const chest = sc.add(el('div', 'chest-box', PROPS.chest()), nook);
     const talk = sc.add(button('round talk', `<span class="ring"></span>${ICONS.mic}`, `Say ${word}`), nook);
     const ring = $('.ring', talk);

@@ -165,6 +165,7 @@ for (const k in GEAR) ASSETS[k] = [GEAR[k][0], GEAR[k][1], k === 'counter' ? 1.3
 for (const k in LETTER_STROKES) {
   ASSETS[`letter-${k.toLowerCase()}`] = [124, 144, 3.4, .86, () => `<g transform="translate(12 12)">${strokes(LETTER_STROKES[k].join(''), letterPaint(k), 19)}</g>`];
   ASSETS[`small-${k.toLowerCase()}`] = [124, 174, 2.2, .86, () => `<g transform="translate(12 12)">${strokes(SMALL_STROKES[k], letterPaint(k), 17)}</g>`];
+  ASSETS[`ink-${k.toLowerCase()}`] = [124, 174, 2.2, .86, () => `<g transform="translate(12 12)">${strokes(SMALL_STROKES[k], ['#6b4934', '#4a2f20', '#a5805f'], 17)}</g>`];   // for written words
 }
 for (const k of ['high', 'zoo', 'kitchen', 'toys', 'home', 'sky', 'letters']) ASSETS[`bg-${k}`] = [1280, 800, 1.5, .8, BG[k]];
 for (const k of ['zoo', 'kitchen', 'toys', 'home', 'sky']) ASSETS[`map-${k}`] = [330, 264, 2.4, .86, MAPS[k]];

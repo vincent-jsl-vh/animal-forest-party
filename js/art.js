@@ -57,11 +57,11 @@ function moodArt(f, mood) {
     ${mood === 'sad' ? `<g class="tear">${drop(lx - 3, ly + 13, 1.05)}</g>` : wide ? drop(rx + 36, ry - 34, 1.1) : ''}</g>`;
 }
 // `worn` is a list of clothes; only the bear has them.
-const WEAR_ORDER = ['coat', 'shoes', 'bag', 'scarf'];
+const WEAR_ORDER = ['coat', 'shoes', 'bag', 'scarf', 'mailbag'];
 const worn1 = c => image(`wear-${c}`, 345, 445, `worn worn-${c}`, 0, -40);
-// Party hats and nightcaps fit every animal: [middle, top] of its head, in the 345 x 405 picture.
+// Party hats, nightcaps and the postman's cap fit every animal: [middle, top] of its head, in the 345 x 405 picture.
 const HEAD_TOP = { bear: [160, 66], cat: [160, 74], dog: [160, 72], rabbit: [160, 104], duck: [124, 74], pig: [160, 66], cow: [160, 60], sheep: [160, 66], horse: [160, 60], hen: [124, 62], lion: [160, 46], monkey: [160, 58], elephant: [160, 62], panda: [160, 66], zebra: [158, 62] };
-const TOPS = { partyhat: [92, 110, 22], nightcap: [168, 146, 44] };     // width, height, how deep it sits
+const TOPS = { partyhat: [92, 110, 22], nightcap: [168, 146, 44], postcap: [142, 98, 34] };     // width, height, how deep it sits
 const onTop = (id, c) => { const [x, y] = HEAD_TOP[id], [w, h, deep] = TOPS[c]; return image(c, w, h, 'cap', x - w * (c === 'nightcap' ? 0.44 : 0.5), y - h + deep); };
 // `kin` dresses the bear as a member of its family; the baby is the same bear, smaller.
 function creature(id, worn = [], kin = '', mood = '') {
@@ -81,6 +81,11 @@ function creature(id, worn = [], kin = '', mood = '') {
       <g class="e-happy">${arcs(true)}</g><g class="e-sleep">${arcs(false)}</g>${mouth}${mood ? moodArt(f, mood) : ''}</g></g>`, `creature c-${id}`);
   return kin === 'baby' ? art.replace('0 0 345 405', '-62 -133 469 551') : art;
 }
+const POSTMAN = () => creature('duck', ['mailbag', 'postcap']);
+// A letter in three layers, so that the card can come out between them; `shut` is the whole letter.
+const LETTER_ART = { back: () => pic('letterback'), front: k => pic(`letterfront-${k}`), flap: k => pic(`letterflap-${k}`),
+  shut: k => svg(300, 210, image('letterback', 300, 210) + image(`letterfront-${k}`, 300, 210) + image(`letterflap-${k}`, 300, 210)) };
+const LETTER_INKS = ['red', 'blue', 'yellow', 'green', 'purple'];
 const ANIMAL_ART = Object.fromEntries([...ANIMALS, ...FARM, ...ZOO].map(a => [a, worn => creature(a, worn)]));
 
 /* ---------- words ---------- */
@@ -155,6 +160,7 @@ const back = (n, extra = '') => `<img class="bg" src="${IMG(`bg-${n}`)}" alt="" 
 const SCENERY = {
   meadow: () => back('meadow', clouds([[8, 14, 15], [48, 8, 11, 1], [63, 25, 9]])),
   picnic: () => back('picnic', clouds([[34, 13, 12], [76, 17, 15, 1]])),
+  mail: () => back('mail', clouds([[20, 9, 12], [60, 17, 10, 1]])),
   bridge: () => back('bridge', clouds([[8, 13, 13], [70, 10, 15, 1]])),
   cave: () => back('cave', sparks([[33, 27], [44, 16], [59, 24], [69, 37], [28, 48], [73, 58], [50, 30]])),
   sea: () => back('sea', clouds([[3, 6, 14], [55, 5, 11, 1], [82, 88, 12], [22, 90, 11, 1]])),
@@ -186,6 +192,28 @@ const SCENERY = {
 const MAP_ART = Object.fromEntries(ISLANDS.concat(PARTIES).map(x => [x.id, () => pic(`map-${x.id}`)]));
 MAP_ART.party = () => svg(330, 264, `${image('map-party', 330, 264)}<g transform="translate(48 -12) scale(.435)">${houseLights()}</g>`);
 
+/* ---------- written words ---------- */
+// A word set in the painted small letters. It is something to see, never something to read:
+// it comes after the picture and the sound, and never while a question is open.
+// Where each letter starts and ends inside its 124 x 174 picture.
+const REACH = { a: [30, 99], b: [31, 100], c: [30, 99], d: [30, 99], e: [30, 98], f: [27, 93], g: [29, 99], h: [31, 98], i: [53, 75], j: [30, 80], k: [33, 98], l: [53, 75], m: [16, 110],
+  n: [31, 98], o: [30, 98], p: [30, 100], q: [30, 99], r: [37, 94], s: [31, 95], t: [27, 93], u: [31, 96], v: [27, 100], w: [17, 110], x: [31, 95], y: [24, 100], z: [31, 98] };
+// `lit`: the first letter keeps the colour it has in the letter bubbles.
+function spell(word, lit = learnedLetters().includes(word[0].toUpperCase())) {
+  if (Store.s.settings.spell === 'off') return '';
+  const GAP = 11;
+  let x = 0, art = '';
+  [...word].forEach((c, i) => {
+    if (c === ' ') { x += 46; return; }
+    if (c === '-') { art += line(`M${x + 8} 94h24`, '#6b4934', 15); x += 40 + GAP; return; }
+    const [from, to] = REACH[c];
+    art += image(`${i || !lit ? 'ink' : 'small'}-${c}`, 124, 174, '', x - from, 0);
+    x += to - from + GAP;
+  });
+  const w = x - GAP + 4;
+  return `<span class="spell" data-word="${word}" style="--n:${(w / 156).toFixed(3)}"><svg viewBox="-2 13 ${w} 156" aria-hidden="true" focusable="false">${art}</svg></span>`;
+}
+
 /* ---------- loading ---------- */
 const Pictures = {
   first: ['bg-meadow', 'cloud', 'word-animal', 'word-forest', 'word-party', 'disc-orange', 'icon-play', 'bear-arm', 'bear-armup', 'duck-bill', ...ANIMALS.flatMap(a => [`${a}-body`, `${a}-head`])],
@@ -194,12 +222,13 @@ const Pictures = {
     'bg-cave', 'chestin', 'chestbase', 'chestlid', 'chestlock', 'bg-party', 'treehouse', 'flag', 'cake', 'gift', 'lantern', 'bg-night', 'moon', 'sun',
     'boat', 'bg-lagoon', 'map-farm', 'map-hill', 'map-town', 'map-beach', 'map-snow', 'bg-farm', 'mud', 'tub', 'sponge', 'foam', ...FARM.flatMap(a => [`${a}-body`, `${a}-head`]), 'hen-bill', 'hen-billopen',
     'bg-hill', ...BODY, 'bg-town', ...VEHICLES, 'bg-beach', 'note', 'bg-snow', ...CLOTHES, ...CLOTHES.map(c => `wear-${c}`), 'map-birthday', 'bg-birthday', 'bigcake', 'flame', 'partyhat', ...COLORS.map(c => `candle-${c}`),
-    'soap', ...LETTERS.map(k => `letter-${k.toLowerCase()}`), 'bg-letters', ...LETTERS.map(k => `small-${k.toLowerCase()}`), ...THINGS,
+    'soap', ...LETTERS.map(k => `letter-${k.toLowerCase()}`), 'bg-letters', ...LETTERS.map(k => `small-${k.toLowerCase()}`), ...LETTERS.map(k => `ink-${k.toLowerCase()}`), ...THINGS,
     'hotair', 'bg-high', 'map-zoo', 'map-kitchen', 'map-toys', 'map-home', 'map-sky', 'bg-zoo', ...ZOO.flatMap(a => [`${a}-body`, `${a}-head`]),
     'bg-kitchen', 'counter', 'board', 'egg', 'milk', 'bread', 'icecream', 'bg-toys', 'toybox', 'toyback', ...TOYS,
     'bg-home', 'pane', 'frame', 'heart', ...FAMILY.flatMap(k => [`kin-${k}-body`, `kin-${k}-head`]), 'bg-sky', 'crescent', 'cloudy', 'rain', 'map-concert', 'bg-concert', 'podium', 'drum', 'guitar', 'trumpet', 'piano', 'bells',
     'bg-valley', 'map-garden', 'map-reef', 'map-castle', 'map-hugs', 'map-room', 'bg-garden', 'mound', 'basket', ...VEGGIES, 'bg-reef', 'sub', ...SEA,
-    'bg-castle', 'castle', ...SHAPES.map(w => FILE[w] || w), 'bg-hugs', 'bg-room', ...BEDROOM, 'map-pajama', 'bg-pajama', 'tent', 'nightcap', 'kin-pajama-body', ...COLORS.map(c => `lamp-${c}`)],
+    'bg-castle', 'castle', ...SHAPES.map(w => FILE[w] || w), 'bg-hugs', 'bg-room', ...BEDROOM, 'map-pajama', 'bg-pajama', 'tent', 'nightcap', 'kin-pajama-body', ...COLORS.map(c => `lamp-${c}`),
+    'bg-mail', 'postcap', 'wear-mailbag', 'letterback', ...COLORS.flatMap(c => [`letterfront-${c}`, `letterflap-${c}`])],
   have: new Set(), coming: new Map(),
   // Every picture is asked for once, and nobody waits longer than 6 seconds for it.
   fetch(url) {

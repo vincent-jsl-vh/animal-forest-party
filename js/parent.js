@@ -58,10 +58,25 @@ const Parent = {
     return `<p class="total"><b>${learned}</b> / ${ALL_WORDS.length} 个词听对过　<b>${spoken}</b> 个词开口说过</p>
       ${GROUPS.map(g => `<h3>${g.zh}</h3><div class="words">${g.words.map(w => {
         const r = Store.s.words[w] || { right: 0, first: 0, said: 0, matched: 0 };
-        const said = r.matched ? '说得很准' : r.said ? '开口说过' : SAYABLE[w] ? '还没开口' : '不在跟读关';
+        const said = r.matched ? '说得很准' : r.said ? '开口说过' : '还没开口';
         return `<button type="button" class="word-card${r.right ? ' on' : ''}" data-say="${w}"><span>${wordArt(w)}</span><b>${w}</b>
           <small>听对 ${r.right} 次<br>一次就对 ${r.first} 次</small><small class="${r.said ? 'said' : ''}">${said}</small></button>`;
       }).join('')}</div>`).join('')}`;
+  },
+
+  // What Duck brings today, and what has made all six visits.
+  mail() {
+    const c = Store.s.cards, t = Store.today();
+    Store.mailToday();                           // makes today's list when the map has not been open yet
+    const m = Store.s.mail, list = m.day === t ? m.list : [], heart = Store.knownByHeart(), learning = Object.keys(c).length - heart.length;
+    const grid = (words, note) => `<div class="words">${words.map((w, i) => `<button type="button" class="word-card on" data-say="${w}"><span>${wordArt(w)}</span><b>${w}</b>${note(w, i)}</button>`).join('')}</div>`;
+    const next = Math.min(...Object.values(c).filter(x => x.due).map(x => Math.max(x.due, t + 1))) - t;
+    const none = !Object.keys(c).length ? '还没有。宝宝在岛上第一次听对一个词，第二天小鸭就会把它送回来。'
+      : Store.dueWords().length ? '小鸭在等宝宝多学几个词，凑够 3 个就来。' : next < 99 ? `今天没有。下一次在${next === 1 ? '明天' : ` ${next} 天后`}。` : '没有了，学过的词都已经记牢。';
+    return `<p class="total"><b>${learning}</b> 个词正在复习　<b>${heart.length}</b> 个词已经记牢</p>
+      <h3>今天该复习的词</h3>${list.length ? grid(list, (w, i) => `<small class="${i < m.i ? 'said' : ''}">${i < m.i ? '今天复习过了' : '等小鸭送信'}</small>`) + '<p class="hint">吃饭、散步时也可以指着实物问一句 “What is it?”，等几秒，再告诉宝宝答案。</p>' : `<p class="hint">${none}</p>`}
+      <h3>已经记牢的词</h3>${heart.length ? grid(heart, () => '') : '<p class="hint">还没有。一个词按时复习完 6 次，大约 30 天，就会出现在这里。</p>'}
+      <p class="hint">一个词学会以后，小鸭会在第 1、2、4、7、15、30 天把它送回来，每天最多 5 个。一次就找对，下次隔得更久；没有一次找对，第二天再来，宝宝不会看到“错误”。轮不到的词往后排，不会丢。小熊问 “What is it?” 时只听有没有出声，不判断说得对不对，所以日程只看“听词找图”这一步。</p>`;
   },
 
   letters() {
@@ -78,13 +93,17 @@ const Parent = {
       <header><h2>家长后台</h2><button type="button" class="btn main" data-act="close">回到游戏</button></header>
       <div class="body">
         <section><h2>宝宝的词库</h2><p class="hint">点一张卡片可以听发音。</p>${this.words()}</section>
+        <section><h2>小鸭邮差</h2>${this.mail()}</section>
         <section><h2>字母</h2><p class="hint">点一下可以听字母和它的单词。字母泡泡在地图的小路上，不会挡住下一座岛。</p>${this.letters()}</section>
         <section><h2>声音</h2>
           ${choice('accent', '口音', [['us', '美音'], ['uk', '英音']])}
           ${choice('rate', '语速', [['slow', '慢速'], ['normal', '正常']])}
           <p class="hint voice-line">${this.voiceLine()}</p><button type="button" class="btn" data-act="test">试听一句</button>
           ${choice('mic', '怎么听宝宝说话', [['smart', '识别发音'], ['level', '只听有没有出声'], ['off', '不用麦克风']],
-            '每座岛答对后，小熊会请宝宝跟着说几次，那里只听有没有出声，声音不会离开设备。「识别发音」只用在魔法树洞，用的是浏览器自带的语音识别，Chrome 和 Edge 可能会把录音发到各自的服务器处理。不想让声音离开设备，就选「只听有没有出声」。识别不可用时会自动改为后者。')}
+            '每座岛答对后，小熊会请宝宝跟着说几次，小鸭送信时也会请宝宝先说，这些地方只听有没有出声，声音不会离开设备。「识别发音」只用在魔法树洞，用的是浏览器自带的语音识别，Chrome 和 Edge 可能会把录音发到各自的服务器处理。不想让声音离开设备，就选「只听有没有出声」。识别不可用时会自动改为后者。')}
+        </section>
+        <section><h2>单词文字</h2>
+          ${choice('spell', '画面上写出单词', [['on', '显示'], ['off', '不显示']], '第一次认识单词，和小熊请宝宝开口说的时候，图片旁边会写出这个词。小鸭的信要等小熊说出答案才写。只是让宝宝眼熟，不用教认字，答题时不会出现。学过的首字母会带上颜色。')}
         </section>
         <section><h2>护眼提醒</h2>
           ${choice('rest', '连续玩多久提醒休息', [['5', '5 分钟'], ['8', '8 分钟'], ['10', '10 分钟'], ['15', '15 分钟'], ['0', '关闭']], '到点后小熊会打哈欠，约 6 秒后出现小太阳，点一下可以继续，不会锁死。')}
@@ -97,7 +116,7 @@ const Parent = {
           <p><b>前一两次一起玩。</b>前两关陪宝宝点一次，夸张地跟着喊一句 “Apple!”，很快就会形成「听到、行动、开口」的习惯。</p>
           <p><b>搬到生活里。</b>玩完后拿真苹果或积木用同样的句子互动，比如 “Give Mommy the red apple!”</p>
         </section>
-        <section><h2>存档</h2><p class="hint">进度只保存在这台设备的浏览器里。</p>
+        <section><h2>存档</h2><p class="hint">进度只保存在这台设备的浏览器里。iPhone 和 iPad 的 Safari 可能会清掉连续 7 天没打开的网站的存档，把游戏“添加到主屏幕”，再从图标打开，会稳妥一些。</p>
           <button type="button" class="btn danger" data-act="reset">清空进度，重新开始</button></section>
       </div>`);
 

@@ -54,7 +54,14 @@ class Scene {
   guard(p) { return new Promise(r => p.then(v => { if (this.alive) r(v); })); }
   wait(ms) { return this.guard(sleep(ms).then(() => Pause.gate())); }
   // Newer speech always wins: `seq` tells an older run of lines that it has been replaced.
-  say(text, o) { this.seq++; return this.guard(Voice.say(text, o)); }
+  say(text, o) { this.seq++; this.light(text); return this.guard(Voice.say(text, o)); }
+  // A written word on the screen stirs while it is being said.
+  light(text) {
+    const said = ` ${text.toLowerCase().replace(/[^a-z -]/g, '')} `;
+    for (const n of $$('.spell', this.root)) {
+      if (said.includes(` ${n.dataset.word} `)) animate(n.firstChild, [{ scale: '1' }, { scale: '1.16', offset: 0.35 }, { scale: '1' }], 800);
+    }
+  }
   hush() { this.seq++; Voice.stop(); }
   async lines(list, o) {
     const mine = ++this.seq, late = o && o.now ? null : Pictures.ready(this.root);
@@ -63,6 +70,7 @@ class Scene {
     for (const t of list) {
       if (typeof t === 'function') { t(); await this.wait(750); }
       else {
+        this.light(t);
         if (!(await this.guard(Voice.say(t, o)))) return false;
         await this.wait(160);
       }
@@ -284,7 +292,9 @@ async function meet(sc, key, words) {
   for (const [i, w] of words.entries()) {
     // When its first letter is already known, the card shows it.
     const letter = w[0].toUpperCase(), known = learnedLetters().includes(letter);
-    const card = button(`meet-item k-${kindOf(w)}`, wordArt(w) + (known ? `<span class="badge">${wordArt(letter)}</span>` : ''), w);
+    const card = button(`meet-item k-${kindOf(w)}`, wordArt(w) + (known ? `<span class="badge">${wordArt(letter)}</span>` : '') + spell(w), w);
+    card.classList.toggle('with-word', !!$('.spell', card));
+    const named = () => card.classList.add('named');        // first the picture and the sound, then the word
     box.append(card);
     Sfx.pop();
     animate(card, [{ scale: '.2', opacity: 0 }, { scale: '1.08', opacity: 1, offset: 0.7 }, { scale: '1', opacity: 1 }], 520);
@@ -293,7 +303,7 @@ async function meet(sc, key, words) {
     card.onclick = () => tapped(true);
     const noise = () => { if (kindOf(w) === 'animal') card.classList.add('is-open'); Sfx.word(w); hop(card); };
     Store.count(w, 'heard');
-    const talk = sc.lines([introOf(w), noise, ...(known ? [`${letter}!`] : []), `${cap(w)}.`], { slow: true });
+    const talk = sc.lines([introOf(w), noise, ...(known ? [`${letter}!`] : []), named, `${cap(w)}.`], { slow: true });
     const early = await sc.guard(Promise.race([tap, talk.then(() => false)]));
     let stopHand = () => {};
     if (!early) {
@@ -303,7 +313,7 @@ async function meet(sc, key, words) {
     }
     stopHand();
     card.classList.remove('is-open'); card.classList.add('is-happy');
-    Sfx.tap(); hop(card);
+    Sfx.tap(); hop(card); named();
     await sc.say(`${cap(w)}!`);
     await fly(sc, wordArt(w), card, row.children[i], { ms: 520 });
     row.children[i].innerHTML = wordArt(w);

@@ -65,10 +65,11 @@ async function drawLetter(sc, k, nth) {
   Sfx.good(); Confetti.burst(24); hop(card, 5);
   await sc.lines([`${k}! Good job!`]);
   $('.little', card).innerHTML = pic(`small-${k.toLowerCase()}`);
-  const friend = sc.add(el('div', `friend k-${kindOf(word)}${kindOf(word) === 'animal' ? ' is-open' : ''}`, wordArt(word)), play);
+  const friend = sc.add(el('div', `friend k-${kindOf(word)}${kindOf(word) === 'animal' ? ' is-open' : ''}`, wordArt(word) + spell(word, word[0].toUpperCase() === k || undefined)), play);
+  friend.classList.toggle('with-word', !!$('.spell', friend));
   animate(friend, [{ scale: '.2', opacity: 0 }, { scale: '1.08', opacity: 1, offset: 0.7 }, { scale: '1', opacity: 1 }], 560);
   Sfx.pop();
-  await sc.lines([isFor(k), () => { Sfx.word(word); hop(friend); }, `${k}. ${cap(word)}!`], { slow: true });
+  await sc.lines([isFor(k), () => { Sfx.word(word); hop(friend); friend.classList.add('named'); }, `${k}. ${cap(word)}!`], { slow: true });
   return $('.trace', card);
 }
 
