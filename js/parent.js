@@ -1,0 +1,134 @@
+'use strict';
+// Parent area (Chinese): hold the corner lock for three seconds, or solve a sum.
+
+const Parent = {
+  corner(sc) {
+    const b = sc.add(button('corner', `${ICONS.parent}<svg class="hold" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" pathLength="1"/></svg>`, '家长入口：长按 3 秒，或点一下做算术题'), sc.root);
+    let t0 = 0, timer = 0;
+    const cancel = () => { clearTimeout(timer); b.classList.remove('holding'); };
+    b.addEventListener('pointerdown', () => {
+      t0 = Date.now(); b.classList.add('holding');
+      timer = setTimeout(() => { t0 = 0; cancel(); this.open(); }, 3000);
+    });
+    b.addEventListener('pointerup', () => { cancel(); if (t0 && Date.now() - t0 < 700) this.sum(); t0 = 0; });
+    b.addEventListener('pointerleave', cancel);
+    b.addEventListener('pointercancel', cancel);
+    b.onclick = e => { if (e.detail === 0) this.sum(); };
+    // A quiet dot tells parents that this device has no English voice.
+    const check = setTimeout(() => { if (sc.alive && !Voice.english().length) b.classList.add('alert'); }, 2500);
+    sc.ending.push(() => { cancel(); clearTimeout(check); });
+  },
+
+  dialog(cls, html) {
+    const d = el('dialog', cls, html, { lang: 'zh-CN' });
+    document.body.append(d);
+    Pause.on();
+    d.addEventListener('close', () => { d.remove(); const next = d.next; Pause.off(); if (next) next(); });
+    d.addEventListener('click', e => { if (e.target === d) d.close(); });
+    d.showModal();
+    return d;
+  },
+
+  sum() {
+    const a = 6 + Math.floor(Math.random() * 4), b = 5 + Math.floor(Math.random() * 5), ok = a + b;
+    const answers = shuffle([ok, ok + 1, ok - 1, ok + (Math.random() < 0.5 ? 2 : -2)]);
+    const d = this.dialog('sheet small', `<h2>家长验证</h2><p class="sum">${a} + ${b} = ?</p>
+      <div class="answers">${answers.map(n => `<button type="button" class="btn" data-n="${n}">${n}</button>`).join('')}</div>
+      <p class="hint">也可以直接长按小锁 3 秒进入</p>`);
+    $('.answers', d).onclick = e => {
+      const n = e.target.dataset.n;
+      if (!n) return;
+      d.next = +n === ok ? () => this.open() : () => this.sum();
+      d.close();
+    };
+  },
+
+  voiceLine() {
+    if (!Voice.supported) return '<b class="warn">这个浏览器不支持语音朗读。</b>请换用 Edge、Chrome 或 Safari。';
+    const v = Voice.choose();
+    if (!v) return '<b class="warn">这台设备没有英文语音，游戏里会听不到单词或发音不准。</b>Windows：设置 › 时间和语言 › 语音 › 添加语音，选「英语（美国）」或「英语（英国）」；iPad：设置 › 辅助功能 › 朗读内容 › 声音 › 英语。装好后刷新页面。用 Edge 打开通常自带自然英文语音。';
+    const want = Store.s.settings.accent === 'uk' ? /GB/i : /US/i;
+    const safe = el('i'); safe.textContent = v.name;
+    return `当前语音：${safe.innerHTML}${want.test(v.lang) ? '' : `<br><b class="warn">没有找到${Store.s.settings.accent === 'uk' ? '英' : '美'}音，暂用其他英文口音代替。</b>`}`;
+  },
+
+  words() {
+    const learned = ALL_WORDS.filter(w => Store.s.words[w] && Store.s.words[w].right).length;
+    const spoken = ALL_WORDS.filter(w => Store.s.words[w] && Store.s.words[w].said).length;
+    return `<p class="total"><b>${learned}</b> / ${ALL_WORDS.length} 个词听对过　<b>${spoken}</b> 个词开口说过</p>
+      ${GROUPS.map(g => `<h3>${g.zh}</h3><div class="words">${g.words.map(w => {
+        const r = Store.s.words[w] || { right: 0, first: 0, said: 0, matched: 0 };
+        const said = r.matched ? '说得很准' : r.said ? '开口说过' : SAYABLE[w] ? '还没开口' : '不在跟读关';
+        return `<button type="button" class="word-card${r.right ? ' on' : ''}" data-say="${w}"><span>${wordArt(w)}</span><b>${w}</b>
+          <small>听对 ${r.right} 次<br>一次就对 ${r.first} 次</small><small class="${r.said ? 'said' : ''}">${said}</small></button>`;
+      }).join('')}</div>`).join('')}`;
+  },
+
+  letters() {
+    const right = k => (Store.s.words[k] || { right: 0 }).right;
+    return `<p class="total"><b>${LETTERS.filter(right).length}</b> / 26 个字母听对过</p>
+      <div class="letters">${LETTERS.map(k => `<button type="button" class="letter-card${right(k) ? ' on' : ''}" data-letter="${k}"><span>${wordArt(k)}</span><small>${ABC[k]}</small></button>`).join('')}</div>`;
+  },
+
+  open() {
+    const set = Store.s.settings;
+    const choice = (name, title, opts, note = '') => `<fieldset><legend>${title}</legend><div class="seg">${opts.map(([v, t]) =>
+      `<label><input type="radio" id="${name}-${v}" name="${name}" value="${v}"${String(set[name]) === String(v) ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>${note ? `<p class="hint">${note}</p>` : ''}</fieldset>`;
+    const d = this.dialog('sheet', `
+      <header><h2>家长后台</h2><button type="button" class="btn main" data-act="close">回到游戏</button></header>
+      <div class="body">
+        <section><h2>宝宝的词库</h2><p class="hint">点一张卡片可以听发音。</p>${this.words()}</section>
+        <section><h2>字母</h2><p class="hint">点一下可以听字母和它的单词。字母泡泡在地图的小路上，不会挡住下一座岛。</p>${this.letters()}</section>
+        <section><h2>声音</h2>
+          ${choice('accent', '口音', [['us', '美音'], ['uk', '英音']])}
+          ${choice('rate', '语速', [['slow', '慢速'], ['normal', '正常']])}
+          <p class="hint voice-line">${this.voiceLine()}</p><button type="button" class="btn" data-act="test">试听一句</button>
+          ${choice('mic', '怎么听宝宝说话', [['smart', '识别发音'], ['level', '只听有没有出声'], ['off', '不用麦克风']],
+            '每座岛答对后，小熊会请宝宝跟着说几次，那里只听有没有出声，声音不会离开设备。「识别发音」只用在魔法树洞，用的是浏览器自带的语音识别，Chrome 和 Edge 可能会把录音发到各自的服务器处理。不想让声音离开设备，就选「只听有没有出声」。识别不可用时会自动改为后者。')}
+        </section>
+        <section><h2>护眼提醒</h2>
+          ${choice('rest', '连续玩多久提醒休息', [['5', '5 分钟'], ['8', '8 分钟'], ['10', '10 分钟'], ['15', '15 分钟'], ['0', '关闭']], '到点后小熊会打哈欠，约 6 秒后出现小太阳，点一下可以继续，不会锁死。')}
+        </section>
+        <section><h2>关卡</h2>
+          <label class="switch"><input type="checkbox" id="unlock-all"${set.unlockAll ? ' checked' : ''}><span>全部解锁，可自由选择</span></label>
+          <ul class="levels">${ROUTE.map(x => `<li><span class="pic">${x.letters ? x.letters.map(wordArt).join('') : MAP_ART[x.id]()}</span><span><b>${x.zh}</b><small>${x.name} · ${Store.s.done[x.id] ? `完成 ${Store.s.done[x.id]} 次` : '还没完成'}</small></span><button type="button" class="btn" data-go="${x.id}">直接去</button></li>`).join('')}</ul>
+        </section>
+        <section><h2>陪玩小建议</h2>
+          <p><b>前一两次一起玩。</b>前两关陪宝宝点一次，夸张地跟着喊一句 “Apple!”，很快就会形成「听到、行动、开口」的习惯。</p>
+          <p><b>搬到生活里。</b>玩完后拿真苹果或积木用同样的句子互动，比如 “Give Mommy the red apple!”</p>
+        </section>
+        <section><h2>存档</h2><p class="hint">进度只保存在这台设备的浏览器里。</p>
+          <button type="button" class="btn danger" data-act="reset">清空进度，重新开始</button></section>
+      </div>`);
+
+    d.addEventListener('change', e => {
+      const t = e.target;
+      if (t.id === 'unlock-all') set.unlockAll = t.checked;
+      else set[t.name] = t.name === 'rest' ? +t.value : t.value;
+      if (t.name === 'mic') { Mic.close(true); Mic.state = 'unknown'; Mic.recogniserDead = false; }
+      Store.save();
+      $('.voice-line', d).innerHTML = this.voiceLine();
+      d.changed = true;
+    });
+    let sure = false;
+    d.addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      const { act, say, go, letter } = b.dataset;
+      Sfx.unlock();
+      if (say) Voice.say(`${cap(say)}.`, { slow: true, force: true });
+      if (letter) Voice.say(`${letter}. ${isFor(letter)}`, { slow: true, force: true });
+      if (act === 'test') Voice.say('Hello! Where is the duck?', { force: true });
+      if (act === 'close') d.close();
+      if (go) { d.next = () => Game.go(go); d.close(); }
+      if (act === 'reset') {
+        if (!sure) { sure = true; b.textContent = '确定清空？再点一次执行，无法恢复'; return; }
+        Store.reset(); d.next = () => Game.go('title'); d.close();
+      }
+    });
+    d.addEventListener('close', () => {
+      if (Voice.cur) Voice.stop();
+      if (d.changed && !d.next && Game.scene.name === 'map') Game.go('map');
+    });
+  },
+};

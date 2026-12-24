@@ -1,0 +1,21 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Bake artwork</title><pre id="log"></pre>
+<script src="gouache.js"></script><script src="gouache-sea.js"></script><script src="../js/letters.js"></script><script src="gouache-high.js"></script><script src="gouache-valley.js"></script><script src="gouache-party.js"></script><script>
+// Draws every asset to a canvas and posts it to tools/bake.py as WebP.
+(async () => {
+  const only = new URLSearchParams(location.search).get('only'), part = new URLSearchParams(location.search).get('part');
+  let names = Object.keys(ASSETS).filter(n => !only || only.split(',').some(o => n === o || (o.endsWith('*') && n.startsWith(o.slice(0, -1)))));
+  if (part) { const [i, n] = part.split('/').map(Number); names = names.filter((_, k) => k % n === i); }
+  for (const n of names) {
+    const [w, h, s, q, draw] = ASSETS[n], W = Math.round(w * s), H = Math.round(h * s);
+    try {
+      const src = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${w} ${h}">${DEFS}${draw()}</svg>`;
+      const img = new Image(), url = URL.createObjectURL(new Blob([src], { type: 'image/svg+xml' }));
+      await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error('bad svg')); img.src = url; });
+      const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(img, 0, 0, W, H);
+      const blob = await new Promise(r => c.toBlob(r, 'image/webp', q));
+      await fetch(`/save/${n}`, { method: 'POST', body: blob });
+    } catch (e) { await fetch('/error', { method: 'POST', body: `${n}: ${e.message}` }); }
+  }
+  await fetch('/done', { method: 'POST', body: String(names.length) });
+})();
+</script>
