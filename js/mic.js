@@ -90,7 +90,17 @@ const Mic = {
     this.stream = this.source = this.analyser = null;
   },
 
-  // -> {voiced, matched}. cancelled() lets the scene stop listening early.
+  // Which of the words was heard? The word itself wins over what only sounds like it.
+  // While the child is still talking, only the word itself counts when there are several to choose from.
+  which(words, said, final) {
+    const parts = [said, ...said.split(/[^a-z0-9]+/)];
+    const near = words.map(w => [w, parts.includes(w) ? 0 : 1 + (SAYABLE[w] || []).findIndex(x => parts.includes(x))])
+      .filter(([w, n]) => parts.includes(w) || (n > 0 && (final || words.length === 1)));
+    return near.length ? near.sort((a, b) => a[1] - b[1])[0][0] : '';
+  },
+
+  // -> {voiced, matched}; `matched` is the word that was understood. `word` may be a list to choose from.
+  // cancelled() lets the scene stop listening early.
   async listen(word, { onLevel = () => {}, cancelled = () => false, maxMs = 5200, recognise = true } = {}) {
     const R = recognise ? this.Recogniser : null;
     // Android gives the microphone to one consumer only.
@@ -121,7 +131,7 @@ const Mic = {
       onLevel(Math.min(1, rms * 9));
       if (talking) { loud += dt; quietSince = 0; } else if (!quietSince) quietSince = now;
       if (loud > 170) voiced = true;
-      if (heard && heard.matched) { matched = voiced = true; break; }
+      if (heard && heard.matched) { matched = heard.matched; voiced = true; break; }
       // Give the recogniser a moment after the child stops talking.
       const patience = R && !heard ? 1500 : 450;
       if (voiced && quietSince && now - quietSince > patience) break;
@@ -155,10 +165,9 @@ const Mic = {
         rec.onspeechstart = () => { voiced = true; onLevel(0.7); };
         rec.onspeechend = () => onLevel(0.1);
         rec.onresult = e => {
-          const ok = SAYABLE[word] || [word];
           for (const res of e.results) for (const alt of res) {
-            const said = alt.transcript.toLowerCase().trim();
-            if (ok.includes(said) || said.split(/[^a-z0-9]+/).some(x => ok.includes(x))) return finish({ voiced: true, matched: true });
+            const found = this.which([].concat(word), alt.transcript.toLowerCase().trim(), res.isFinal);
+            if (found) return finish({ voiced: true, matched: found });
           }
           if (e.results[e.results.length - 1].isFinal) finish({ voiced: true, matched: false });
         };

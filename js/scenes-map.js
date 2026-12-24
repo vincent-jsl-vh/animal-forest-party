@@ -101,6 +101,15 @@ Scenes.map = (sc, { from, unlocked, page } = {}) => {
     await sc.wait(250);
     Game.go('mail');
   });
+  // Bear's little theatre: more games with the words that are known, on every map.
+  const theatre = theatreCalls(sc, async b => {
+    if (leaving) return;
+    leaving = sc.busy = true;
+    theatre.told(); Sfx.good(); hop(b);
+    await sc.lines(["Let's play!"], { now: true });
+    await sc.wait(250);
+    Game.go('play');
+  });
   sc.resume = () => { if (!leaving) sc.lines([here ? called : "Let's go on!"]); };
 
   (async () => {
@@ -112,6 +121,12 @@ Scenes.map = (sc, { from, unlocked, page } = {}) => {
       Sfx.animal('duck'); hop(duck);
       await sc.lines(['Quack, quack!', 'Look! Duck has letters for you!']);
       if (!leaving) showHand(sc, duck);
+      return;
+    }
+    if (theatre && theatre.news) {               // a new game is announced once
+      theatre.told(); Sfx.sparkle(); hop(theatre.node); theatre.node.classList.add('glow');
+      await sc.lines(['Look! A new game!', theatre.news.call]);
+      if (!leaving) showHand(sc, theatre.node);
       return;
     }
     if (!here) {

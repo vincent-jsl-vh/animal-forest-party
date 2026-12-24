@@ -56,6 +56,15 @@ const kindOf = w => KIND[w] || (ABC[w] ? 'letter' : 'decor');
 const PLURAL = new Set(['eyes', 'ears', 'hands', 'shoes']);
 const numberValue = w => NUMBERS.indexOf(w) + 1;
 const MASS = new Set(['milk', 'bread', 'ice cream', 'rain', 'corn']);      // no "a" in front
+// Two words together: "red car", "two cats", "happy dog". The picture of a phrase is made in art.js.
+const plural = w => (w === 'sheep' ? w : /y$/.test(w) && !/[aeo]y$/.test(w) ? `${w.slice(0, -1)}ies` : /(s|x|to)$/.test(w) ? `${w}es` : `${w}s`);
+const SINGLE = Object.fromEntries(ALL_WORDS.map(w => [plural(w), w]));
+const phrase = (a, b) => `${a} ${numberValue(a) > 1 ? plural(b) : b}`;
+// The words in a phrase; a single word ("ice cream" too) stays as it is.
+const partsOf = text => {
+  const i = text.indexOf(' '), rest = text.slice(i + 1);
+  return i < 0 || KIND[text] ? [text] : [text.slice(0, i), KIND[rest] ? rest : SINGLE[rest] || rest];
+};
 const withArticle = w => (MASS.has(w) ? '' : /^[aeiou]/.test(w) ? 'an ' : 'a ') + w;
 
 const ISLANDS = [

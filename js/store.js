@@ -22,6 +22,8 @@ const Store = {
       mapAt: 0,                        // island index the bear stands at
       rest: { used: 0, at: 0 },        // seconds played since the last break
       cards: {},                       // word -> {step, last, due}: visits done, day of the last one, day of the next (0 = learned by heart)
+      shows: [],                       // games of the little theatre that were announced on the map
+      tales: {},                       // what a story brought -> times seen
       mail: { day: 0, list: [], open: 0, i: 0, called: false },   // today's letters: opened, found again, duck announced
     };
   },
@@ -64,6 +66,10 @@ const Store = {
     if (fields.includes('right') && KIND[w] && !this.s.cards[w]) this.s.cards[w] = { step: 0, last: this.today(), due: this.today() + 1 };
     this.save();
   },
+
+  // Words for the little theatre: found at least once or taught on a finished island,
+  // or everything when a parent opened all islands.
+  knows(w) { return this.s.settings.unlockAll || !!(this.s.words[w] && this.s.words[w].right > 0) || this.isDone(GROUPS.find(g => g.words.includes(w)).from); },
 
   /* ---------- the postman's calendar ---------- */
   // Days are counted by the clock on the wall, so a new day starts at midnight here.

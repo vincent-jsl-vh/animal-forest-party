@@ -109,7 +109,7 @@ const EXTRA = {
 };
 const ACTOR = { jump: 'rabbit', run: 'dog', dance: 'duck', sleep: 'bear', eat: 'cat' };
 const MOOD = { jump: 'is-happy', dance: 'is-happy', sleep: 'is-sleepy', eat: 'is-chewing' };
-const actArt = (w, a = ACTOR[w]) => `<span class="act act-${w} ${MOOD[w] || ''}"><span class="mover">${ANIMAL_ART[a]()}</span>${EXTRA[w]()}</span>`;
+const actArt = (w, a = ACTOR[w], worn = []) => `<span class="act act-${w} ${MOOD[w] || ''}"><span class="mover">${ANIMAL_ART[a](worn)}</span>${EXTRA[w]()}</span>`;
 
 // Feelings: a big face for the word card, the whole animal in the hug house.
 const FEEL_FACE = { happy: 'is-happy is-open', sleepy: 'is-yawning' };
@@ -123,7 +123,20 @@ const LISTEN_ART = () => creature('bear').replace('0 0 345 405', '20 22 330 262'
   `${image('bear-armup', 345, 405, 'ear-paw')}<g class="ear-sound">${line('M314 78q10 20 0 40M330 66q17 32 0 64', '#ee9a34', 6)}</g></svg>`);
 
 const FILE = { 'ice cream': 'icecream', moon: 'crescent', cloud: 'cloudy', heart: 'pinkheart' };      // words whose picture has another name
+// Things that exist in all five colours and unpainted ("car-blue", "car-plain"), with the colour of their usual picture.
+const DYED = { car: 'red', bus: 'yellow', boat: 'blue', hat: 'red', coat: 'blue', scarf: 'green', shoes: 'red', bag: 'purple', cup: 'yellow', chair: '', bed: '', apple: 'red', banana: 'yellow', strawberry: 'red' };
+const dyed = (w, c) => pic(DYED[w] === c ? w : `${w}-${c}`);
+// The picture of two words: a painted thing, that many animals, an animal with that feeling.
+function pairArt(a, b) {
+  switch (kindOf(a)) {
+    case 'color': return dyed(b, a);
+    case 'number': return `<span class="herd h${numberValue(a)}">${`<b class="mate">${wordArt(b)}</b>`.repeat(numberValue(a))}</span>`;
+    default: return feelArt(a, b);
+  }
+}
 function wordArt(w) {
+  const [a, b] = partsOf(w);
+  if (b) return pairArt(a, b);
   switch (kindOf(w)) {
     case 'letter': return pic(`letter-${w.toLowerCase()}`);
     case 'family': return creature('bear', [], w);
@@ -160,6 +173,7 @@ const back = (n, extra = '') => `<img class="bg" src="${IMG(`bg-${n}`)}" alt="" 
 const SCENERY = {
   meadow: () => back('meadow', clouds([[8, 14, 15], [48, 8, 11, 1], [63, 25, 9]])),
   picnic: () => back('picnic', clouds([[34, 13, 12], [76, 17, 15, 1]])),
+  stage: () => back('stage', `<img class="bg tall" src="${IMG('bg-stagetall')}" alt="" draggable="false">`),
   mail: () => back('mail', clouds([[20, 9, 12], [60, 17, 10, 1]])),
   bridge: () => back('bridge', clouds([[8, 13, 13], [70, 10, 15, 1]])),
   cave: () => back('cave', sparks([[33, 27], [44, 16], [59, 24], [69, 37], [28, 48], [73, 58], [50, 30]])),
@@ -190,6 +204,7 @@ const SCENERY = {
   night: () => back('night', sparks([[10, 14], [33, 10], [67, 15], [91, 12], [84, 40], [18, 38]])),
 };
 const MAP_ART = Object.fromEntries(ISLANDS.concat(PARTIES).map(x => [x.id, () => pic(`map-${x.id}`)]));
+MAP_ART.play = () => pic('map-play');
 MAP_ART.party = () => svg(330, 264, `${image('map-party', 330, 264)}<g transform="translate(48 -12) scale(.435)">${houseLights()}</g>`);
 
 /* ---------- written words ---------- */
@@ -228,7 +243,9 @@ const Pictures = {
     'bg-home', 'pane', 'frame', 'heart', ...FAMILY.flatMap(k => [`kin-${k}-body`, `kin-${k}-head`]), 'bg-sky', 'crescent', 'cloudy', 'rain', 'map-concert', 'bg-concert', 'podium', 'drum', 'guitar', 'trumpet', 'piano', 'bells',
     'bg-valley', 'map-garden', 'map-reef', 'map-castle', 'map-hugs', 'map-room', 'bg-garden', 'mound', 'basket', ...VEGGIES, 'bg-reef', 'sub', ...SEA,
     'bg-castle', 'castle', ...SHAPES.map(w => FILE[w] || w), 'bg-hugs', 'bg-room', ...BEDROOM, 'map-pajama', 'bg-pajama', 'tent', 'nightcap', 'kin-pajama-body', ...COLORS.map(c => `lamp-${c}`),
-    'bg-mail', 'postcap', 'wear-mailbag', 'letterback', ...COLORS.flatMap(c => [`letterfront-${c}`, `letterflap-${c}`])],
+    'map-play', 'bg-stage', 'bg-stagetall', 'mixer', 'horn', 'popbook', ...COLORS.map(c => `pot-${c}`), 'gift-red', 'gift-green',
+    'bg-mail', 'postcap', 'wear-mailbag', 'letterback', ...COLORS.flatMap(c => [`letterfront-${c}`, `letterflap-${c}`]),
+    ...Object.keys(DYED).flatMap(w => [...COLORS, 'plain'].filter(c => c !== DYED[w]).map(c => `${w}-${c}`))],
   have: new Set(), coming: new Map(),
   // Every picture is asked for once, and nobody waits longer than 6 seconds for it.
   fetch(url) {

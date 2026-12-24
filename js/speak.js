@@ -64,7 +64,7 @@ async function yourTurn(sc, word, round, star = null, ask = '') {
       if (answered || !redo) break;
     }
     Mic.close();
-    if (answered) Store.count(word, 'said');
+    if (answered) partsOf(word).forEach(w => Store.count(w, 'said'));
   }
   if (way === 'none' && ask) {
     // No microphone: time to think and to say it; a tap means "I have said it".
@@ -105,7 +105,7 @@ async function yourTurn(sc, word, round, star = null, ask = '') {
     Sfx.good(); Confetti.burst(16);
     box.classList.add('is-happy');
     hop(star && star.isConnected ? star : card, 8);
-    await sc.lines([() => Sfx.word(word), pick(PRAISE)]);
+    await sc.lines([() => Sfx.word(partsOf(word).pop()), pick(PRAISE)]);
   } else if (way !== 'none') {
     hop(card);
     await sc.lines(["Let's say it together!", `${cap(word)}!`]);

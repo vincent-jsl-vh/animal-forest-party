@@ -380,7 +380,7 @@ const Confetti = {
 };
 
 /* ---------- island finished ---------- */
-async function celebrate(sc, id, words, bearArt = ANIMAL_ART.bear()) {
+async function celebrate(sc, id, words, bearArt = ANIMAL_ART.bear(), next = 'map') {
   const firstTime = !Store.isDone(id);
   Store.finish(id);
   sc.resume = null;
@@ -391,13 +391,13 @@ async function celebrate(sc, id, words, bearArt = ANIMAL_ART.bear()) {
   Sfx.cheer(); Confetti.burst(130);
   await sc.wait(700);
   await sc.lines(['Hooray! You did it!', 'Great job!']);
-  const next = sc.add(button('round go', ICONS.play, 'Go on'), box);
+  const go = sc.add(button('round go', ICONS.play, 'Go on'), box);
   Sfx.pop();
-  const stop = showHand(sc, next);
-  await sc.guard(Promise.race([new Promise(r => { next.onclick = r; }), sleep(12000)]));
+  const stop = showHand(sc, go);
+  await sc.guard(Promise.race([new Promise(r => { go.onclick = r; }), sleep(12000)]));
   stop();
   await Rest.pausePoint(sc);
-  Game.go('map', { from: id, unlocked: firstTime });
+  Game.go(next, { from: id, unlocked: firstTime });
 }
 
 /* ---------- gentle eye breaks ---------- */
@@ -413,7 +413,7 @@ const Rest = {
       if (s.used % 10 === 0) Store.save();
       if (!this.due()) return;
       // Between questions when possible; at the latest 75 seconds later.
-      const free = (Game.scene.name === 'map' || Game.scene.name === 'party' || PARTIES.some(p => p.id === Game.scene.name)) && !Game.scene.busy;
+      const free = (['map', 'play', 'party'].includes(Game.scene.name) || PARTIES.some(p => p.id === Game.scene.name)) && !Game.scene.busy;
       if (free || s.used > Store.s.settings.rest * 60 + 75) this.show();
     }, 1000);
   },

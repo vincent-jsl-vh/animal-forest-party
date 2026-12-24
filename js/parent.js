@@ -100,7 +100,7 @@ const Parent = {
           ${choice('rate', '语速', [['slow', '慢速'], ['normal', '正常']])}
           <p class="hint voice-line">${this.voiceLine()}</p><button type="button" class="btn" data-act="test">试听一句</button>
           ${choice('mic', '怎么听宝宝说话', [['smart', '识别发音'], ['level', '只听有没有出声'], ['off', '不用麦克风']],
-            '每座岛答对后，小熊会请宝宝跟着说几次，小鸭送信时也会请宝宝先说，这些地方只听有没有出声，声音不会离开设备。「识别发音」只用在魔法树洞，用的是浏览器自带的语音识别，Chrome 和 Edge 可能会把录音发到各自的服务器处理。不想让声音离开设备，就选「只听有没有出声」。识别不可用时会自动改为后者。')}
+            '每座岛答对后，小熊会请宝宝跟着说几次，小鸭送信时也会请宝宝先说，这些地方只听有没有出声，声音不会离开设备。「识别发音」只用在魔法树洞和小剧场的「小熊听你的」，用的是浏览器自带的语音识别，Chrome 和 Edge 可能会把录音发到各自的服务器处理。不想让声音离开设备，就选「只听有没有出声」。识别不可用时会自动改为后者。')}
         </section>
         <section><h2>单词文字</h2>
           ${choice('spell', '画面上写出单词', [['on', '显示'], ['off', '不显示']], '第一次认识单词，和小熊请宝宝开口说的时候，图片旁边会写出这个词。小鸭的信要等小熊说出答案才写。只是让宝宝眼熟，不用教认字，答题时不会出现。学过的首字母会带上颜色。')}
@@ -111,6 +111,8 @@ const Parent = {
         <section><h2>关卡</h2>
           <label class="switch"><input type="checkbox" id="unlock-all"${set.unlockAll ? ' checked' : ''}><span>全部解锁，可自由选择</span></label>
           <ul class="levels">${ROUTE.map(x => `<li><span class="pic">${x.letters ? x.letters.map(wordArt).join('') : MAP_ART[x.id]()}</span><span><b>${x.zh}</b><small>${x.name} · ${Store.s.done[x.id] ? `完成 ${Store.s.done[x.id]} 次` : '还没完成'}</small></span><button type="button" class="btn" data-go="${x.id}">直接去</button></li>`).join('')}</ul>
+          <h3>小熊小剧场</h3><p class="hint">地图下方的小剧场，用学过的词玩，不教新词，也不会挡住下一座岛。「魔法拼词机」在彩虹搭桥谷之后出现，把两个词连成 “red car” 这样的短语；「会变的小故事」在森林派对之后；「小熊听你的」在蹦蹦跳沙滩之后，宝宝说 “jump”，小熊就跳，没听清时点图片也行。</p>
+          <ul class="levels">${PLAYS.map(x => `<li><span class="pic">${MAP_ART[x.id]()}</span><span><b>${x.zh}</b><small>${x.name} · ${Store.s.done[x.id] ? `完成 ${Store.s.done[x.id]} 次` : '还没完成'}</small></span><button type="button" class="btn" data-go="${x.id}">直接去</button></li>`).join('')}</ul>
         </section>
         <section><h2>陪玩小建议</h2>
           <p><b>前一两次一起玩。</b>前两关陪宝宝点一次，夸张地跟着喊一句 “Apple!”，很快就会形成「听到、行动、开口」的习惯。</p>
