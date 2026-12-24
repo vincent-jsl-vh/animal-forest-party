@@ -11,6 +11,7 @@ function partyRoom(sc, { keep, key, icon = ICONS.note, need = 5, sides = false, 
   const s = Store.s;
   const sets = PARTY_SETS.filter(p => (p.items ? s.settings.unlockAll || Store.isDone(p.from) : learnedLetters().length));
   if (!sets.length) sets.push(PARTY_SETS[0]);
+  if (s.pals.length) sets.unshift({ from: '', icon: s.pals[s.pals.length - 1], items: s.pals });      // friends who came for a brave voice
   const nodeOf = new Map();                      // placed item -> its element
 
   const speakItem = (w, n) => {
@@ -103,7 +104,7 @@ function partyRoom(sc, { keep, key, icon = ICONS.note, need = 5, sides = false, 
     dock.classList.toggle('many', many);
     if (sets.length > 1) sets.forEach((p, i) => {
       if (many && Math.floor(i / 4) !== page) return;
-      const t = button(`tab${i === k ? ' on' : ''}`, wordArt(p.items || i !== k ? p.icon : letters[(part + 1) % parts * 5]), p.items ? ISLANDS.find(x => x.id === p.from).name : 'Letters');
+      const t = button(`tab${i === k ? ' on' : ''}`, wordArt(p.items || i !== k ? p.icon : letters[(part + 1) % parts * 5]), !p.items ? 'Letters' : p.from ? ISLANDS.find(x => x.id === p.from).name : 'New friends');
       t.onclick = () => { Sfx.tap(); showSet(i, i === k && !p.items ? (part + 1) % parts : 0); };
       tabs.append(t);
     });
@@ -135,7 +136,7 @@ function partyRoom(sc, { keep, key, icon = ICONS.note, need = 5, sides = false, 
   }
 
   go.onclick = () => start(room);
-  keep[key] = keep[key].filter(i => i && kindOf(i.id) && ALL_WORDS.concat(DECOR, LETTERS).includes(i.id) && i.x >= 0 && i.y >= 0).slice(-MAX);
+  keep[key] = keep[key].filter(i => i && kindOf(i.id) && ALL_WORDS.concat(DECOR, LETTERS, FRIENDS).includes(i.id) && i.x >= 0 && i.y >= 0).slice(-MAX);
   keep[key].forEach(i => place(i));
   showSet(0); ready();
   // The first words, and the hand that shows how a sticker gets out of the basket.

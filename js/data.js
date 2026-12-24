@@ -52,7 +52,7 @@ const GROUPS = [
 ];
 const ALL_WORDS = GROUPS.flatMap(g => g.words);
 const KIND = Object.fromEntries(GROUPS.flatMap(g => g.words.map(w => [w, g.kind])));
-const kindOf = w => KIND[w] || (ABC[w] ? 'letter' : 'decor');
+const kindOf = w => KIND[w] || (ABC[w] ? 'letter' : FRIENDS.includes(w) ? 'friend' : 'decor');
 const PLURAL = new Set(['eyes', 'ears', 'hands', 'shoes']);
 const numberValue = w => NUMBERS.indexOf(w) + 1;
 const MASS = new Set(['milk', 'bread', 'ice cream', 'rain', 'corn']);      // no "a" in front
@@ -102,6 +102,20 @@ const PARTIES = [
 
 const PAGE = 5;                                  // islands on one map
 const PARTY = ISLANDS.findIndex(x => x.id === 'party');
+// Islands with games for a second and a third star, and the days of rest after the first and after the second star.
+const GROWS = ['meadow', 'picnic', 'bridge', 'cave', 'party'];
+const GROW_DAYS = { 1: 2, 2: 4 };
+// Who comes because the child speaks in a star game: one small visitor each time, and after FRIEND_AT times
+// a new friend, who stays on the island and becomes a sticker for the parties. `uk` is the British name.
+const FRIEND_AT = 5;
+const GUESTS = {
+  meadow: { name: 'butterfly', art: ['butterfly-blue', 'butterfly-coral', 'butterfly-gold'], friend: 'hedgehog', zh: ['蝴蝶', '小刺猬'] },
+  picnic: { name: 'ladybug', uk: 'ladybird', art: ['visitor-ladybug'], friend: 'squirrel', zh: ['瓢虫', '小松鼠'] },
+  bridge: { name: 'bird', art: ['visitor-bird-blue', 'visitor-bird-coral', 'visitor-bird-gold'], friend: 'frog', zh: ['小鸟', '小青蛙'] },
+  cave: { name: 'firefly', art: ['visitor-firefly'], friend: 'owl', zh: ['萤火虫', '猫头鹰'] },
+  party: { name: 'little star', art: ['visitor-twinkle'], friend: 'mouse', zh: ['小星星', '小老鼠'] },
+};
+const FRIENDS = GROWS.map(id => GUESTS[id].friend);
 ISLANDS.forEach((x, i) => { x.i = i; x.page = Math.floor(i / PAGE); });
 // Letter stops lie on the paths, four on each of the first three maps. `after` is the island before the stop.
 const STOPS = ['AB', 'CD', 'EF', 'GH', 'IJ', 'KL', 'MN', 'OP', 'QR', 'ST', 'UVW', 'XYZ'].map((s, k) => {

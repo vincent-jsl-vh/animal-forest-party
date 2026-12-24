@@ -46,10 +46,10 @@ Scenes.map = (sc, { from, unlocked, page } = {}) => {
   const nodes = {};                             // by place id; only this page is on screen
   for (const p of ROUTE.filter(x => x.page === page)) {
     const open = Store.isOpen(p), done = Store.isDone(p.id), state = `${open ? '' : ' locked'}${done ? ' done' : ''}`;
-    const medal = done ? `<span class="medal">${DECOR_ART.star()}</span>` : '';
+    const medal = done ? medals(p.letters ? 1 : Store.starsOf(p.id)) : '';
     nodes[p.id] = sc.add(p.letters
       ? button(`stop b${p.spot}${p.letters.length > 2 ? ' trio' : ''}${state}`, `${p.letters.map(k => `<span class="ball">${pic('soap', 'film')}<span class="in">${wordArt(k)}</span></span>`).join('')}${medal}`, p.name)
-      : button(`island s${p.party ? 'p' : p.i % PAGE} i-${p.id}${state}`, `${MAP_ART[p.id]()}${open ? '' : `<span class="mist">${pic('cloud')}</span>`}${medal}`, p.name));
+      : button(`island s${p.party ? 'p' : p.i % PAGE} i-${p.id}${state}`, `${grownArt(p.id)}${open ? '' : `<span class="mist">${pic('cloud')}</span>`}${medal}${islandLife(p.id)}`, p.name));
     nodes[p.id].onclick = () => choose(p);
   }
   if (nodes.party && ISLANDS.slice(0, PARTY).every(x => Store.isDone(x.id))) nodes.party.classList.add('lit');
@@ -75,6 +75,7 @@ Scenes.map = (sc, { from, unlocked, page } = {}) => {
   const back = page > 0 ? travel(page - 1, RIDES[page - 1], 'back') : null;
   const here = goal.page === page, way = here ? nodes[goal.id] : goal.page > page ? out : back;
   const called = goal.letters ? `Letter bubbles! ${goal.letters.join(', ')}!` : `${goal.name}!`;
+  const growth = growthCalls(page, nodes, back, goal);
   stand(stood.page === page ? stood : ISLANDS[page * PAGE]);
 
   async function choose(p) {
@@ -90,7 +91,7 @@ Scenes.map = (sc, { from, unlocked, page } = {}) => {
     stand(p); Store.s.mapAt = p.after ?? p.i; Store.save();
     await sc.lines([p.letters ? `${p.letters.join('! ')}!` : `${p.name}!`], { now: true });
     await sc.wait(250);
-    Game.go(p.id);
+    Game.go(Store.gameOf(p.id));
   }
   // Letters from Duck: tap him, or simply go on playing.
   const duck = postmanCalls(sc, async b => {
@@ -127,6 +128,14 @@ Scenes.map = (sc, { from, unlocked, page } = {}) => {
       theatre.told(); Sfx.sparkle(); hop(theatre.node); theatre.node.classList.add('glow');
       await sc.lines(['Look! A new game!', theatre.news.call]);
       if (!leaving) showHand(sc, theatre.node);
+      return;
+    }
+    if (growth && growth.now) {                  // the next star of an island is ready
+      growth.told(); Sfx.sparkle(); hop(growth.node); growth.node.classList.add('glow');
+      const p = growth.place;
+      if (p) stand(p);
+      await sc.lines(['Look! Something is growing!', p ? `${p.name}!` : "Let's go back and see!"]);
+      if (!leaving) showHand(sc, growth.node);
       return;
     }
     if (!here) {

@@ -24,6 +24,10 @@ const Store = {
       cards: {},                       // word -> {step, last, due}: visits done, day of the last one, day of the next (0 = learned by heart)
       shows: [],                       // games of the little theatre that were announced on the map
       tales: {},                       // what a story brought -> times seen
+      grew: {},                        // island -> day of its newest star (see grow.js)
+      flies: {},                       // island -> small visitors that came because the child spoke
+      pals: [],                        // new friends who have moved in, in the order they came
+      growCall: 0,                     // day on which the map last said that something is growing
       mail: { day: 0, list: [], open: 0, i: 0, called: false },   // today's letters: opened, found again, duck announced
     };
   },
@@ -41,6 +45,7 @@ const Store = {
     }
     if (d.settings.accent !== 'us' && d.settings.accent !== 'uk') d.settings.accent = 'us';
     if (d.settings.rate !== 'slow' && d.settings.rate !== 'normal') d.settings.rate = 'slow';
+    d.pals = FRIENDS.filter(f => d.pals.includes(f)).sort((a, b) => d.pals.indexOf(a) - d.pals.indexOf(b));
     this.s = d;
     // Words from before the postman came: all are ready for a first visit, five a day.
     const today = this.today();
@@ -62,6 +67,9 @@ const Store = {
     return this.s.words[w] || (this.s.words[w] = { heard: 0, right: 0, first: 0, said: 0, matched: 0 });
   },
   count(w, ...fields) {
+    const parts = partsOf(w);                    // "two cats" counts for both words
+    if (parts.length > 1) { parts.forEach(x => this.count(x, ...fields)); return; }
+    if (!KIND[w] && !ABC[w]) return;             // a gift, a balloon: nothing that is taught
     const r = this.word(w);
     for (const f of fields) r[f]++;
     // The first right answer makes a card for the postman. Letters have none.
@@ -130,9 +138,31 @@ const Store = {
     return next && (this.isDone(here.id) || !this.isOpen(here)) ? next : here;
   },
   finish(id) {
+    const isle = id.replace(/-[23]$/, '');
+    if (!this.isDone(id) && GROWS.includes(isle)) this.s.grew[isle] = this.today();
     this.s.done[id] = (this.s.done[id] || 0) + 1;
     delete this.s.mid[id];
     this.save();
+  },
+
+  /* ---------- islands that grow ---------- */
+  // The first game of an island gives its first star, the games `meadow-2` and `meadow-3` the other two.
+  starsOf(id) { return !this.isDone(id) ? 0 : !this.isDone(`${id}-2`) ? 1 : this.isDone(`${id}-3`) ? 3 : 2; },
+  mapDone(page) { return ISLANDS.every(x => x.page !== page || this.isDone(x.id)); },
+  // Days until the next star can be played: 0 is today, null means not yet (or no more).
+  // No star opens before all islands of the map are finished, not even when a parent has opened everything.
+  growsIn(id) {
+    const n = this.starsOf(id), t = this.today();
+    if (!GROWS.includes(id) || !n || n > 2 || !this.mapDone(ISLANDS.find(x => x.id === id).page)) return null;
+    if (this.s.grew[id] > t) this.s.grew[id] = t;                        // the clock was set back
+    return this.s.settings.unlockAll || !this.s.grew[id] ? 0 : Math.max(0, this.s.grew[id] + GROW_DAYS[n] - t);
+  },
+  ripe(id) { return this.growsIn(id) === 0; },
+  // The game behind an island on the map: one that was left halfway, the next star, or the one played least.
+  gameOf(id) {
+    if (!GROWS.includes(id) || !this.isDone(id)) return id;
+    const ripe = this.ripe(id), games = [id, `${id}-2`, `${id}-3`].slice(0, this.starsOf(id) + (ripe ? 1 : 0));
+    return games.slice(1).find(g => this.s.mid[g]) || (ripe ? games[games.length - 1] : games.reduce((a, b) => (this.s.done[b] < this.s.done[a] ? b : a)));
   },
 
   // Least-practised words first, random within ties.

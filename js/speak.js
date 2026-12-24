@@ -64,7 +64,7 @@ async function yourTurn(sc, word, round, star = null, ask = '') {
       if (answered || !redo) break;
     }
     Mic.close();
-    if (answered) partsOf(word).forEach(w => Store.count(w, 'said'));
+    if (answered) Store.count(word, 'said');
   }
   if (way === 'none' && ask) {
     // No microphone: time to think and to say it; a tap means "I have said it".

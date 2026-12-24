@@ -79,23 +79,27 @@ Scenes.bridge = async sc => {
     await Rest.pausePoint(sc);
   }
 
-  // The rainbow appears and everybody runs across.
+  await crossBridge(sc, walker, run.walker, run.list.length + 3);
+  await celebrate(sc, 'bridge', run.list);
+};
+
+// The rainbow appears and everybody runs across.
+async function crossBridge(sc, walker, who, far) {
   sc.busy = true;
   walker.classList.add('is-open');
   await sc.lines(['The bridge is ready!']);
   sc.stage.classList.add('rainbow'); Sfx.sparkle();
   await sc.lines(['Look! A rainbow!']);
-  const friends = shuffle(ANIMALS.filter(a => a !== run.walker));
-  walkTo(9); 
+  const friends = shuffle(ANIMALS.filter(a => a !== who));
+  walker.style.setProperty('--at', far);
   friends.forEach((a, i) => {
     const n = sc.add(el('div', 'walker runner is-happy', ANIMAL_ART[a]()));
     n.style.setProperty('--at', -3);
-    setTimeout(() => { if (sc.alive) { n.style.setProperty('--at', 9); Sfx.marimba([523, 587, 659, 784][i]); } }, 260 + i * 520);
+    setTimeout(() => { if (sc.alive) { n.style.setProperty('--at', far); Sfx.marimba([523, 587, 659, 784][i]); } }, 260 + i * 520);
   });
   await sc.lines(['Go, go, go!']);
   await sc.wait(3600);
-  await celebrate(sc, 'bridge', run.list);
-};
+}
 
 // Every touch lights the nearest flower and says the next number, in any order the child likes.
 // Without a touch the hand shows it again, and later the flowers light up by themselves.

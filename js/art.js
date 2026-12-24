@@ -90,7 +90,7 @@ const ANIMAL_ART = Object.fromEntries([...ANIMALS, ...FARM, ...ZOO].map(a => [a,
 
 /* ---------- words ---------- */
 const FRUIT_ART = Object.fromEntries(FRUITS.map(f => [f, () => pic(f)]));
-const DECOR_ART = Object.fromEntries(DECOR.map(d => [d, () => pic(d)]));
+const DECOR_ART = Object.fromEntries([...DECOR.map(d => [d, () => pic(d)]), ...FRIENDS.map(f => [f, () => pic(`friend-${f}`)])]);
 const COLOR_ART = c => pic(`balloon-${c}`);
 const PLANK_ART = c => pic(`plank-${c}`);
 const FLOWERS = { 1: [[0, 0]], 2: [[-1, 0], [1, 0]], 3: [[0, -1], [-1, 0.8], [1, 0.8]], 4: [[-1, -0.9], [1, -0.9], [-1, 0.9], [1, 0.9]], 5: [[-1.25, -1], [1.25, -1], [0, 0], [-1.25, 1], [1.25, 1]] };
@@ -243,6 +243,7 @@ const Pictures = {
     'bg-home', 'pane', 'frame', 'heart', ...FAMILY.flatMap(k => [`kin-${k}-body`, `kin-${k}-head`]), 'bg-sky', 'crescent', 'cloudy', 'rain', 'map-concert', 'bg-concert', 'podium', 'drum', 'guitar', 'trumpet', 'piano', 'bells',
     'bg-valley', 'map-garden', 'map-reef', 'map-castle', 'map-hugs', 'map-room', 'bg-garden', 'mound', 'basket', ...VEGGIES, 'bg-reef', 'sub', ...SEA,
     'bg-castle', 'castle', ...SHAPES.map(w => FILE[w] || w), 'bg-hugs', 'bg-room', ...BEDROOM, 'map-pajama', 'bg-pajama', 'tent', 'nightcap', 'kin-pajama-body', ...COLORS.map(c => `lamp-${c}`),
+    ...GROWS.flatMap(k => [`map-${k}-2`, `map-${k}-3`]), 'sprout', ...GROWS.flatMap(k => [...GUESTS[k].art, `friend-${GUESTS[k].friend}`]),
     'map-play', 'bg-stage', 'bg-stagetall', 'mixer', 'horn', 'popbook', ...COLORS.map(c => `pot-${c}`), 'gift-red', 'gift-green',
     'bg-mail', 'postcap', 'wear-mailbag', 'letterback', ...COLORS.flatMap(c => [`letterfront-${c}`, `letterflap-${c}`]),
     ...Object.keys(DYED).flatMap(w => [...COLORS, 'plain'].filter(c => c !== DYED[w]).map(c => `${w}-${c}`))],

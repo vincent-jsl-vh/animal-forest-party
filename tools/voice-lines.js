@@ -11,9 +11,10 @@ const box = vm.createContext({ window: any, document: any, location: { protocol:
 const order = [...fs.readFileSync(path.join(JS, '..', 'index.html'), 'utf8').matchAll(/src="js\/([\w-]+\.js)"/g)].map(m => m[1]).filter(f => f !== 'main.js');
 for (const f of order) vm.runInContext(fs.readFileSync(path.join(JS, f), 'utf8'), box, { filename: f });
 const G = vm.runInContext(`({ GROUPS, ALL_WORDS, LETTERS, ABC, ANIMALS, COLORS, NUMBERS, ACTIONS, DECOR, ISLANDS, PARTIES, STOPS, CALL, ACTOR, BAND, PLURAL,
-  introOf, thatIs, isFor, cap, withArticle, whereIs, thatOne, whatIs })`, box);
+  introOf, thatIs, isFor, cap, withArticle, whereIs, thatOne, whatIs, phrase, dishName,
+  HERDS, BALLOONS, DISHES, WISHES, COLOR_PAIRS, NUMBER_PAIRS, PLANKS, TREATS, DANCERS, SAY_ALOUD, GUESTS, FRIENDS })`, box);
 const { cap } = G, from = id => G.GROUPS.filter(g => g.from === id).flatMap(g => g.words), called = Object.values(G.CALL), players = Object.keys(G.BAND);
-const spoken = [...G.ALL_WORDS, ...G.LETTERS, ...G.DECOR];
+const spoken = [...G.ALL_WORDS, ...G.LETTERS, ...G.DECOR, ...G.FRIENDS];
 const each = (list, f) => list.map(f);
 
 const PARTS = new Set(from('hill'));
@@ -22,7 +23,7 @@ const FILL = {
   '${letter}!': [], '${k}!': [], '${k}.': [], '${cap(word)}!': [], '${cap(word)}.': [], '${cap(id)}!': [], '${cap(a)}!': [], '${cap(a)}.': [],
   '${cap(say)}.': [], '${cap(NUMBERS[n])}!': [], '${cap(NUMBERS[i])}!': [], '${cap(COLORS[k])}!': [],                                  // all inside the first two
   'Yes! ${cap(word)}!': each(G.ALL_WORDS, w => `Yes! ${cap(w)}!`), 'Yes! ${k}!': each(G.LETTERS, k => `Yes! ${k}!`),
-  'Say: ${word}!': each(G.ALL_WORDS, w => `Say: ${w}!`),
+  'Say: ${word}!': each([...G.ALL_WORDS, ...G.SAY_ALOUD], w => `Say: ${w}!`),
   'Wow! ${cap(word)}! Perfect!': each(G.ALL_WORDS, w => `Wow! ${cap(w)}! Perfect!`), 'Yes! ${cap(word)}! Great job!': each(G.ALL_WORDS, w => `Yes! ${cap(w)}! Great job!`),
   // islands
   'Where is the ${word}?': each(['meadow', 'garden', 'reef', 'room', 'town', 'zoo'].flatMap(from), w => `Where is the ${w}?`), 'Hello, ${word}!': each(from('meadow'), w => `Hello, ${w}!`),
@@ -42,6 +43,14 @@ const FILL = {
   'What a nice ${word}!': each(from('garden'), w => `What a nice ${w}!`),
   'Put the ${word} on the castle!': each(from('castle'), w => `Put the ${w} on the castle!`), 'A ${word} window!': each(from('castle'), w => `A ${w} window!`),
   'Who is ${word}?': each(from('hugs'), w => `Who is ${w}?`), 'I see the ${word}!': each(from('room'), w => `I see the ${w}!`),
+  // islands that grow
+  '${cap(text)}!': each(G.SAY_ALOUD, t => `${cap(t)}!`), '${cap(food)}!': [], '${cap(NUMBERS[k])}!': [], '${cap(NUMBERS[k++])}!': [],
+  'Where are the ${text}?': each(G.HERDS, t => `Where are the ${t}?`), '${cap(withArticle(text))}, please!': each(G.DISHES, t => `${cap(G.withArticle(t))}, please!`),
+  'Find the ${who} with the ${color} balloon!': each(G.BALLOONS, t => `Find the ${t.split(' ')[1]} with the ${t.split(' ')[0]} balloon!`), 'Yes! The ${who} has a ${color} balloon!': each(G.BALLOONS, t => `Yes! The ${t.split(' ')[1]} has a ${t.split(' ')[0]} balloon!`),
+  'The ${who} wants ${dishName(food)}.': each(G.WISHES, ([a, f]) => `The ${a} wants ${G.dishName(f)}.`), '${cap(phrase(n, what))}, please!': each(G.TREATS, ([n, w]) => `${cap(G.phrase(n, w))}, please!`),
+  '${cap(a)} and ${b}!': each([...G.COLOR_PAIRS, ...G.NUMBER_PAIRS], ([a, b]) => `${cap(a)} and ${b}!`), 'Two ${a} ones and one ${b} one, please!': each(G.PLANKS, ([a, b]) => `Two ${a} ones and one ${b} one, please!`),
+  'The ${a} and the ${b} want to dance!': each(G.DANCERS, ([a, b]) => `The ${a} and the ${b} want to dance!`),
+  'Look! ${cap(withArticle(guestName(id)))}!': each(Object.values(G.GUESTS).flatMap(v => [v.name, v.uk].filter(Boolean)), w => `Look! ${cap(G.withArticle(w))}!`), 'Look! ${cap(withArticle(who))}!': each(G.FRIENDS, w => `Look! ${cap(G.withArticle(w))}!`),
   // letters
   "Let's draw ${k}!": each(G.LETTERS, k => `Let's draw ${k}!`), '${k}! Good job!': each(G.LETTERS, k => `${k}! Good job!`), 'Pop the ${k}!': each(G.LETTERS, k => `Pop the ${k}!`),
   '${k}. ${cap(word)}!': each(G.LETTERS, k => `${k}. ${cap(G.ABC[k])}!`), "That's ${x}.": each(G.LETTERS, k => `That's ${k}.`),

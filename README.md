@@ -36,6 +36,38 @@
 | 抱抱小屋 | happy sad angry sleepy scared | 看表情找心情，小熊去抱一抱 |
 | 晚安小屋 | bed chair table cup book | 用手电筒在黑房间里找东西 |
 
+### 岛会长大
+
+第一张地图的 5 座岛各有三颗星，每颗星是一种玩法。5 座岛都玩完以后才开放第二颗星，在那之前地图上看不到提示。
+
+| 岛 | 第二颗星：听短语 | 第三颗星：听整句 |
+| --- | --- | --- |
+| 躲猫猫草地 | "Where are the two cats?" 找出躲着的一群 | "Find the cat with the red balloon!" |
+| 水果野餐河 | "A red apple, please!" 颜色和水果都要听对 | "The dog wants a red apple." 听出谁要、要什么 |
+| 彩虹搭桥谷 | "Red and blue!" 一次铺两块 | "Two red ones and one blue one, please!" |
+| 魔法树洞宝箱 | 说短语，如 "two cats" | 说整句，如 "I like apples!" |
+| 森林派对树屋 | "Two cakes, please!" 一个一个摆进派对 | "The cat and the duck want to dance!" |
+
+- 第一颗星之后至少隔 2 天开放第二颗，再隔至少 4 天开放第三颗。能玩的岛上会冒出小芽，地图每天提示一次；宝宝在后面的地图时，小芽长在回程的船上。
+- 拿到新的星，岛就长大一次：开花、来小鸭子、挂气球。
+- 玩第二、三颗星时，宝宝每开口说一次，就来一位小客人，住在这座岛上（地图上最多显示 5 位）。
+- 在一座岛上开口满 5 次，会来一位新朋友。它住在岛上，也会成为贴纸，四个派对里都能摆。
+- 没开口也照样拿星星，地图上不留空位、不显示进度，免得不敢说的孩子觉得少了什么。
+
+  | 岛 | 小客人 | 新朋友 |
+  | --- | --- | --- |
+  | 躲猫猫草地 | butterfly | hedgehog |
+  | 水果野餐河 | ladybug（英音叫 ladybird） | squirrel |
+  | 彩虹搭桥谷 | bird | frog |
+  | 魔法树洞宝箱 | firefly | owl |
+  | 森林派对树屋 | little star | mouse |
+
+- 三颗星都拿到后，点岛会轮流玩三种玩法。没玩完的一局下次接着玩。
+- 派对树屋第二颗星里摆的东西会留下来，可以在自由布置里继续挪。
+- 只用学过的词。后面地图的词学会以后，第三颗星的句子里也会出现，比如 "The pig wants a red apple."。
+
+「全部解锁」只免去等待的天数，仍然要先玩完这张地图。家长后台可以直接进入每颗星。天数和开口次数在 `js/data.js` 的 `GROW_DAYS`、`FRIEND_AT` 里改，句子清单在 `js/grow.js` 开头。这部分新增 196 句，还没有预录配音，先用浏览器朗读。
+
 ### 开口说
 
 除了树洞和派对，每座岛答对后隔一题会请宝宝说一次，一座岛约 3 次：小熊把手放到耳边说 "Your turn! Say: duck!"。
@@ -99,7 +131,7 @@
 
 「小熊听你的」听出是哪个词就直接照做；听到声音但没听清，小熊会问 "I hear you! Which one?"，请宝宝点图；一直没出声也可以点图。没有麦克风或家长关掉麦克风时，全程点图玩。
 
-小剧场的句子是临时拼出来的，有两千多句，没有预录配音，用浏览器朗读。
+小剧场里固定的句子有预录配音；临时把两个词拼起来的句子有上千种，用浏览器朗读。
 
 ### 字母泡泡
 
@@ -131,6 +163,7 @@
 | `js/scenes-map.js` | 首页和四张地图 |
 | `js/letter-stops.js` | 字母泡泡 |
 | `js/island-*.js`、`js/parent.js` | 各座岛、家长后台 |
+| `js/grow.js`、`js/grow-games.js` | 岛会长大：句子清单、长大的画面、小客人和新朋友；第二、三颗星的十个玩法 |
 | `js/theatre.js` | 小剧场的入口、选游戏的画面和三个游戏共用的部分 |
 | `js/play-mix.js`、`js/play-boss.js`、`js/play-story.js` | 魔法拼词机、小熊听你的、会变的小故事 |
 | `js/party.js` | 派对树屋，以及四个派对共用的布置功能 |
@@ -138,7 +171,7 @@
 
 ## 改画面
 
-画面源文件是 `tools/gouache.js`（第一张地图）、`tools/gouache-sea.js`（第二张地图）、`tools/gouache-high.js`（第三张地图和字母）、`tools/gouache-valley.js`（第四张地图）、`tools/gouache-party.js`（三个新派对）、`tools/gouache-mail.js`（小鸭邮差）和 `tools/gouache-stage.js`（小剧场和换颜色的东西）。改完后重新生成图片（需要 Python 和 Chrome 或 Edge）：
+画面源文件是 `tools/gouache.js`（第一张地图）、`tools/gouache-sea.js`（第二张地图）、`tools/gouache-high.js`（第三张地图和字母）、`tools/gouache-valley.js`（第四张地图）、`tools/gouache-party.js`（三个新派对）、`tools/gouache-mail.js`（小鸭邮差）、`tools/gouache-stage.js`（小剧场和换颜色的东西）和 `tools/gouache-grow.js`（长大后的岛、小芽、小客人和新朋友）。改完后重新生成图片（需要 Python 和 Chrome 或 Edge）：
 
 ```
 python tools/bake.py            # 全部
