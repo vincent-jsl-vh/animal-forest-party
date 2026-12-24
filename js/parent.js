@@ -14,8 +14,12 @@ const Parent = {
     b.addEventListener('pointerleave', cancel);
     b.addEventListener('pointercancel', cancel);
     b.onclick = e => { if (e.detail === 0) this.sum(); };
-    // A quiet dot tells parents that this device has no English voice.
-    const check = setTimeout(() => { if (sc.alive && !Voice.english().length) b.classList.add('alert'); }, 2500);
+    // A quiet dot tells parents when neither pre-baked voice files nor a device English voice are ready.
+    const check = setTimeout(() => {
+      Voice.probe().then(baked => {
+        if (sc.alive && baked === false && !Voice.english().length) b.classList.add('alert');
+      });
+    }, 2500);
     sc.ending.push(() => { cancel(); clearTimeout(check); });
   },
 
@@ -44,12 +48,22 @@ const Parent = {
   },
 
   voiceLine() {
-    if (!Voice.supported) return '<b class="warn">这个浏览器不支持语音朗读。</b>请换用 Edge、Chrome 或 Safari。';
-    const v = Voice.choose();
-    if (!v) return '<b class="warn">这台设备没有英文语音，游戏里会听不到单词或发音不准。</b>Windows：设置 › 时间和语言 › 语音 › 添加语音，选「英语（美国）」或「英语（英国）」；iPad：设置 › 辅助功能 › 朗读内容 › 声音 › 英语。装好后刷新页面。用 Edge 打开通常自带自然英文语音。';
-    const want = Store.s.settings.accent === 'uk' ? /GB/i : /US/i;
+    const acc = Voice.accentOf();
+    const role = Voice.VOICES[acc] ? Voice.VOICES[acc].label : (acc === 'uk' ? '俏皮小熊 · Puck' : '甜美绘本 · Leda');
+    if (Voice.baked[acc] === true) {
+      return `当前语音：<b>${role}</b>（内置 AI 绘本配音，缺失时自动回退浏览器语音）。`;
+    }
+    if (Voice.baked[acc] === null) {
+      return Voice.probing[acc]
+        ? `当前语音：<b>${role}</b>（正在检测内置配音文件…）`
+        : `当前语音：<b>${role}</b>（内置 AI 绘本配音，点「试听一句」可确认播放）。`;
+    }
+    if (!Voice.supported) return '<b class="warn">未检测到内置配音文件，且这个浏览器不支持语音朗读。</b>请换用 Edge、Chrome 或 Safari。';
+    const v = Voice.choose(acc);
+    if (!v) return '<b class="warn">未检测到内置配音文件，且这台设备没有英文语音，游戏里会听不到单词或发音不准。</b>Windows：设置 › 时间和语言 › 语音 › 添加语音，选「英语（美国）」或「英语（英国）」；iPad：设置 › 辅助功能 › 朗读内容 › 声音 › 英语。装好后刷新页面。用 Edge 打开通常自带自然英文语音。';
+    const want = acc === 'uk' ? /GB/i : /US/i;
     const safe = el('i'); safe.textContent = v.name;
-    return `当前语音：${safe.innerHTML}${want.test(v.lang) ? '' : `<br><b class="warn">没有找到${Store.s.settings.accent === 'uk' ? '英' : '美'}音，暂用其他英文口音代替。</b>`}`;
+    return `未检测到内置配音文件，当前使用浏览器备用语音：${safe.innerHTML}${want.test(v.lang) ? '' : `<br><b class="warn">没有找到${acc === 'uk' ? '英' : '美'}音，暂用其他英文口音代替。</b>`}`;
   },
 
   words() {
@@ -96,7 +110,7 @@ const Parent = {
         <section><h2>小鸭邮差</h2>${this.mail()}</section>
         <section><h2>字母</h2><p class="hint">点一下可以听字母和它的单词。字母泡泡在地图的小路上，不会挡住下一座岛。</p>${this.letters()}</section>
         <section><h2>声音</h2>
-          ${choice('accent', '口音', [['us', '美音'], ['uk', '英音']])}
+          ${choice('accent', '配音角色', [['us', '甜美绘本 · Leda'], ['uk', '俏皮小熊 · Puck']])}
           ${choice('rate', '语速', [['slow', '慢速'], ['normal', '正常']])}
           <p class="hint voice-line">${this.voiceLine()}</p><button type="button" class="btn" data-act="test">试听一句</button>
           ${choice('mic', '怎么听宝宝说话', [['smart', '识别发音'], ['level', '只听有没有出声'], ['off', '不用麦克风']],
@@ -122,13 +136,25 @@ const Parent = {
           <button type="button" class="btn danger" data-act="reset">清空进度，重新开始</button></section>
       </div>`);
 
+    const refreshVoice = () => {
+      const line = $('.voice-line', d);
+      if (line) line.innerHTML = this.voiceLine();
+      Voice.probe().then(() => {
+        if (d.open) {
+          const l = $('.voice-line', d);
+          if (l) l.innerHTML = this.voiceLine();
+        }
+      });
+    };
+    refreshVoice();
     d.addEventListener('change', e => {
       const t = e.target;
       if (t.id === 'unlock-all') set.unlockAll = t.checked;
       else set[t.name] = t.name === 'rest' ? +t.value : t.value;
+      if (t.name === 'accent' || t.name === 'rate') Voice.stop();
       if (t.name === 'mic') { Mic.close(true); Mic.state = 'unknown'; Mic.recogniserDead = false; }
       Store.save();
-      $('.voice-line', d).innerHTML = this.voiceLine();
+      refreshVoice();
       d.changed = true;
     });
     let sure = false;
@@ -139,7 +165,9 @@ const Parent = {
       Sfx.unlock();
       if (say) Voice.say(`${cap(say)}.`, { slow: true, force: true });
       if (letter) Voice.say(`${letter}. ${isFor(letter)}`, { slow: true, force: true });
-      if (act === 'test') Voice.say('Hello! Where is the duck?', { force: true });
+      if (act === 'test') Voice.say('Hello! Where is the duck?', { force: true }).then(() => {
+        if (d.open) { const l = $('.voice-line', d); if (l) l.innerHTML = this.voiceLine(); }
+      });
       if (act === 'close') d.close();
       if (go) { d.next = () => Game.go(go); d.close(); }
       if (act === 'reset') {

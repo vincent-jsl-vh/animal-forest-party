@@ -1,0 +1,85 @@
+'use strict';
+// Every English sentence the game can say, read out of js/*.js.   node tools/voice-lines.js  prints a JSON list.
+// Plain strings are found by themselves. A pattern such as `Where is the ${word}?` needs a row in FILL below;
+// a pattern without a row stops the tool, so new game text cannot stay without a recording unnoticed.
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const JS = path.join(__dirname, '..', 'js');
+
+// The game's own constants and sentence helpers, loaded without a browser.
+const any = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => '' : any), apply: () => any, construct: () => any, set: () => true });
+const box = vm.createContext({ window: any, document: any, location: { protocol: 'http:' }, navigator: { userAgent: '', platform: '' }, localStorage: any, console, setTimeout, clearTimeout, setInterval: () => 0, clearInterval() {}, addEventListener() {}, matchMedia: () => any, Image: any, Audio: any });
+const order = [...fs.readFileSync(path.join(JS, '..', 'index.html'), 'utf8').matchAll(/src="js\/([\w-]+\.js)"/g)].map(m => m[1]).filter(f => f !== 'main.js');
+for (const f of order) vm.runInContext(fs.readFileSync(path.join(JS, f), 'utf8'), box, { filename: f });
+const G = vm.runInContext(`({ GROUPS, ALL_WORDS, LETTERS, ABC, ANIMALS, COLORS, NUMBERS, ACTIONS, DECOR, ISLANDS, PARTIES, STOPS, CALL, ACTOR, BAND, PLURAL,
+  introOf, thatIs, isFor, cap, withArticle, whereIs, thatOne, whatIs })`, box);
+const { cap } = G, from = id => G.GROUPS.filter(g => g.from === id).flatMap(g => g.words), called = Object.values(G.CALL), players = Object.keys(G.BAND);
+const spoken = [...G.ALL_WORDS, ...G.LETTERS, ...G.DECOR];
+const each = (list, f) => list.map(f);
+
+const PARTS = new Set(from('hill'));
+const FILL = {
+  '${cap(w)}!': each(spoken, w => `${cap(w)}!`), '${cap(w)}.': each([...G.ALL_WORDS, ...G.LETTERS], w => `${cap(w)}.`),
+  '${letter}!': [], '${k}!': [], '${k}.': [], '${cap(word)}!': [], '${cap(word)}.': [], '${cap(id)}!': [], '${cap(a)}!': [], '${cap(a)}.': [],
+  '${cap(say)}.': [], '${cap(NUMBERS[n])}!': [], '${cap(NUMBERS[i])}!': [], '${cap(COLORS[k])}!': [],                                  // all inside the first two
+  'Yes! ${cap(word)}!': each(G.ALL_WORDS, w => `Yes! ${cap(w)}!`), 'Yes! ${k}!': each(G.LETTERS, k => `Yes! ${k}!`),
+  'Say: ${word}!': each(G.ALL_WORDS, w => `Say: ${w}!`),
+  'Wow! ${cap(word)}! Perfect!': each(G.ALL_WORDS, w => `Wow! ${cap(w)}! Perfect!`), 'Yes! ${cap(word)}! Great job!': each(G.ALL_WORDS, w => `Yes! ${cap(w)}! Great job!`),
+  // islands
+  'Where is the ${word}?': each(['meadow', 'garden', 'reef', 'room', 'town', 'zoo'].flatMap(from), w => `Where is the ${w}?`), 'Hello, ${word}!': each(from('meadow'), w => `Hello, ${w}!`),
+  'The ${guest} is hungry.': each(G.ANIMALS, a => `The ${a} is hungry.`), '${cap(word)}, please!': each(from('picnic'), w => `${cap(w)}, please!`), 'Yum! ${cap(word)}!': each(from('picnic'), w => `Yum! ${cap(w)}!`),
+  'Find the ${word} one.': each(G.COLORS, w => `Find the ${w} one.`), 'Find number ${word}.': each(G.NUMBERS, w => `Find number ${w}.`),
+  'Wash the ${word}!': each(from('farm'), w => `Wash the ${w}!`), 'The ${word} is clean!': each(from('farm'), w => `The ${w} is clean!`),
+  'Touch my ${word}!': each([...PARTS], w => `Touch my ${w}!`), 'Now touch your ${word}!': each([...PARTS], w => `Now touch your ${w}!`), 'Yes! Your ${word}!': each([...PARTS], w => `Yes! Your ${w}!`),
+  'Those are my ${w}.': each([...PARTS].filter(w => G.PLURAL.has(w)), w => `Those are my ${w}.`), "That's my ${w}.": each([...PARTS].filter(w => !G.PLURAL.has(w)), w => `That's my ${w}.`),
+  'The ${guest} wants the ${word}.': G.ANIMALS.flatMap(a => from('town').map(w => `The ${a} wants the ${w}.`)), 'Go, ${word}, go!': each(from('town'), w => `Go, ${w}, go!`),
+  'Show me ${word}!': each(G.ACTIONS, w => `Show me ${w}!`),
+  'Put on the ${word}!': each(from('snow').filter(w => w !== 'bag'), w => `Put on the ${w}!`), 'I like my ${word}!': each(from('snow'), w => `I like my ${w}!`),
+  'Yes! ${cap(withArticle(word))}!': each(from('zoo'), w => `Yes! ${cap(G.withArticle(w))}!`),
+  'Can I have the ${word}, please?': each(from('kitchen'), w => `Can I have the ${w}, please?`), 'The ${word}, please!': each(from('kitchen'), w => `The ${w}, please!`),
+  'Put the ${word} in the box!': each(from('toys'), w => `Put the ${w} in the box!`),
+  'Where is ${who}?': each(called, w => `Where is ${w}?`), 'Hello, ${who}!': each(called, w => `Hello, ${w}!`), "That's ${CALL[w]}.": each(called, w => `That's ${w}.`),
+  'Find the ${word}!': each([...from('sky'), ...from('room'), ...Object.values(G.ABC).filter(w => !G.ACTIONS.includes(w))], w => `Find the ${w}!`), "That's the ${w}.": each(from('sky'), w => `That's the ${w}.`),
+  'What a nice ${word}!': each(from('garden'), w => `What a nice ${w}!`),
+  'Put the ${word} on the castle!': each(from('castle'), w => `Put the ${w} on the castle!`), 'A ${word} window!': each(from('castle'), w => `A ${w} window!`),
+  'Who is ${word}?': each(from('hugs'), w => `Who is ${w}?`), 'I see the ${word}!': each(from('room'), w => `I see the ${w}!`),
+  // letters
+  "Let's draw ${k}!": each(G.LETTERS, k => `Let's draw ${k}!`), '${k}! Good job!': each(G.LETTERS, k => `${k}! Good job!`), 'Pop the ${k}!': each(G.LETTERS, k => `Pop the ${k}!`),
+  '${k}. ${cap(word)}!': each(G.LETTERS, k => `${k}. ${cap(G.ABC[k])}!`), "That's ${x}.": each(G.LETTERS, k => `That's ${k}.`),
+  'Who can ${word}?': each(G.ACTIONS, w => `Who can ${w}?`),
+  // postman: three helpers that choose their sentence by the kind of word
+  'What can ${cap(ACTOR[w])} do?': each(G.ALL_WORDS, G.whatIs), 'Where ${PLURAL.has(w) ? \'are\' : \'is\'} the ${w}?': each(G.ALL_WORDS, G.whereIs), '${cap(ACTOR[w])} can ${w}.': each(G.ALL_WORDS, G.thatOne),
+  'Find ${w}!': [], 'Who can ${w}?': [], 'Where is ${CALL[w]}?': [], 'Who is ${w}?': [],
+  // parties
+  '${cap(a)} plays the bells!': each(players.filter(a => G.BAND[a] === 'bells'), a => `${cap(a)} plays the bells!`),
+  '${cap(a)} plays the ${BAND[a]}!': each(players.filter(a => G.BAND[a] !== 'bells'), a => `${cap(a)} plays the ${G.BAND[a]}!`),
+  "${cap(BAND[a] === 'bells' ? 'bells' : `the ${BAND[a]}`)}!": each(players, a => (G.BAND[a] === 'bells' ? 'Bells!' : `The ${G.BAND[a]}!`)),
+  '${cap(w)}! A ${w} balloon.': each(G.COLORS, w => `${cap(w)}! A ${w} balloon.`),
+  'Where is the ${a}?': each(players, a => `Where is the ${a}?`),
+  'Find the ${word} lantern.': each(G.COLORS, w => `Find the ${w} lantern.`), "That's ${w}.": each(G.COLORS, w => `That's ${w}.`), 'A ${form}!': ['A heart!', 'A star!'],
+  'Good night, ${cap(a)}!': each(G.ANIMALS, a => `Good night, ${cap(a)}!`),
+  // map
+  '${p.name}!': [], '${goal.name}!': each([...G.ISLANDS, ...G.PARTIES], x => `${x.name}!`), "Letter bubbles! ${goal.letters.join(', ')}!": each(G.STOPS, s => `Letter bubbles! ${s.letters.join(', ')}!`),
+  "${p.letters.join('! ')}!": each(G.STOPS, s => `${s.letters.join('! ')}!`),
+};
+
+const out = new Set(), unknown = new Set();
+const source = f => fs.readFileSync(path.join(JS, f), 'utf8').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
+for (const f of order) {
+  if (/^(letters|store|mic|art|audio)\.js$/.test(f)) continue;
+  const s = source(f);
+  for (const m of s.matchAll(/'((?:[^'\\\n]|\\.)+[.!?])'|"((?:[^"\\\n]|\\.)+[.!?])"/g)) {
+    const t = (m[1] || m[2]).replace(/\\'/g, "'");
+    if (/^[A-Z][a-zA-Z',.!? -]*$/.test(t)) out.add(t);
+  }
+  if (f === 'data.js') continue;                                  // its helpers are called below
+  for (const m of s.matchAll(/`((?:[^`\\\n$]|\$\{(?:[^{}`]|`[^`]*`)*\})*[.!?])`/g)) {
+    const t = m[1];
+    if (!t.includes('${') || /[<>=:;/#]|--|px/.test(t.replace(/\$\{(?:[^{}`]|`[^`]*`)*\}/g, '').replace('Say:', 'Say'))) continue;
+    if (FILL[t]) FILL[t].forEach(x => out.add(x)); else unknown.add(`${f}: ${t}`);
+  }
+}
+for (const w of G.ALL_WORDS) { out.add(G.introOf(w)); out.add(G.thatIs(w)); }
+for (const k of G.LETTERS) { out.add(G.isFor(k)); out.add(`${k}. ${G.isFor(k)}`); }       // the second one is in the parent area
+
+if (unknown.size) { console.error('No row in FILL for:\n' + [...unknown].join('\n')); process.exit(1); }
+console.log(JSON.stringify([...out].sort()));

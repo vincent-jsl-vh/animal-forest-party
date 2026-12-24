@@ -1,5 +1,5 @@
 'use strict';
-// Speech (browser voices) and synthesised sound effects. No audio files.
+// Speech (pre-baked voice MP3s with browser speechSynthesis fallback) and synthesised sound effects.
 
 // While an overlay (parent panel, rest screen) is open, game speech and timers wait here.
 const Pause = {
@@ -17,20 +17,170 @@ const Pause = {
 
 const Voice = {
   supported: 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window,
-  voices: [], bad: new Set(), cur: null,
+  VOICES: {
+    us: { label: '甜美绘本 · Leda', role: 'Leda' },
+    uk: { label: '俏皮小熊 · Puck', role: 'Puck' },
+  },
+  PROBE: 'Hello! Where is the duck?',
+  // 10 ms silent 8 kHz 16-bit mono PCM WAV used to gesture-unlock the single reusable <audio> on iOS Safari.
+  SILENT: 'data:audio/wav;base64,UklGRsQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+  voices: [], bad: new Set(), missing: new Set(), cur: null, player: null, utterance: null,
+  unlocked: false, unlocking: false, playingFile: false, token: 0,
+  baked: { us: null, uk: null },       // null = unchecked, true = MP3 ready, false = missing
+  probing: {}, fileFails: { us: 0, uk: 0 }, lastSource: null,
 
   init() {
-    if (!this.supported) return;
-    const load = () => { this.voices = speechSynthesis.getVoices() || []; };
-    load();
-    if (speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', load);
-    else speechSynthesis.onvoiceschanged = load;
+    if (this.supported) {
+      const load = () => { this.voices = speechSynthesis.getVoices() || []; };
+      load();
+      if (speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', load);
+      else speechSynthesis.onvoiceschanged = load;
+    }
+    this.probe();
+    if (typeof addEventListener === 'function') {
+      // iOS Safari may require touchend/click (not only pointerdown) to activate HTMLMediaElement.
+      const wake = () => { if (!this.unlocked) this.unlock(); };
+      addEventListener('touchend', wake, true);
+      addEventListener('click', wake, true);
+      addEventListener('online', () => {
+        this.missing.clear();
+        this.fileFails = { us: 0, uk: 0 };
+        if (this.baked.us === false) this.baked.us = null;
+        if (this.baked.uk === false) this.baked.uk = null;
+      });
+      addEventListener('pagehide', () => this.stop());
+    }
+  },
+
+  ensurePlayer() {
+    if (!this.player && typeof Audio !== 'undefined') {
+      const a = new Audio();
+      a.preload = 'auto';
+      a.setAttribute('playsinline', '');
+      this.player = a;
+    }
+    return this.player;
+  },
+
+  // Unlock the single reusable <audio> inside a user gesture so async Voice.say() works on iOS/iPadOS Safari.
+  unlock() {
+    if (this.unlocked || this.unlocking || this.playingFile) return;
+    const a = this.ensurePlayer();
+    if (!a) return;
+    const tok = ++this.token;
+    this.unlocking = true;
+    a.onloadedmetadata = a.onplaying = a.onended = a.onerror = a.onstalled = null;
+    a.muted = false;
+    a.src = this.SILENT;
+    try {
+      const p = a.play();
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          this.unlocked = true;
+          if (this.token === tok) {
+            this.unlocking = false;
+            try { a.pause(); } catch {}
+          }
+        }).catch(() => {
+          if (this.token === tok) this.unlocking = false;
+        });
+      } else {
+        this.unlocked = true;
+        this.unlocking = false;
+        try { a.pause(); } catch {}
+      }
+    } catch {
+      if (this.token === tok) this.unlocking = false;
+    }
+  },
+
+  accentOf(accent) {
+    const a = accent || (typeof Store !== 'undefined' && Store.s && Store.s.settings ? Store.s.settings.accent : 'us');
+    return a === 'uk' ? 'uk' : 'us';
+  },
+
+  // Must match slug(text) in tools/voices.py and tools/voices-gemini.py identically.
+  slug(text) {
+    const s = String(text);
+    return s.toLowerCase().replace(/'/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') + (s.endsWith('!') ? '!' : '');
+  },
+
+  file(text, accent) {
+    const s = this.slug(text);
+    return s ? `voice/${this.accentOf(accent)}/${s}.mp3` : '';
+  },
+
+  hasBaked(accent) {
+    return this.baked[this.accentOf(accent)] === true;
+  },
+
+  // Probe whether pre-baked MP3s exist for `accent`.
+  // Uses HTTP HEAD on http(s):// (works on iOS Safari without user gesture); falls back to <audio> on file://.
+  probe(accent) {
+    const a = this.accentOf(accent);
+    if (this.baked[a] !== null) return Promise.resolve(this.baked[a]);
+    if (this.probing[a]) return this.probing[a];
+    const url = this.file(this.PROBE, a);
+    if (!url) { this.baked[a] = false; return Promise.resolve(false); }
+
+    const probeAudio = () => {
+      if (typeof Audio === 'undefined') return Promise.resolve(false);
+      return new Promise(done => {
+        let settled = false;
+        const el = new Audio();
+        el.preload = 'metadata';
+        const finish = val => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          el.onloadedmetadata = el.oncanplay = el.onerror = null;
+          try { el.pause(); el.removeAttribute('src'); el.load(); } catch {}
+          done(val);
+        };
+        // Timeout stays indeterminate (null) so mobile preload throttling does not falsely mark files missing.
+        const timer = setTimeout(() => finish(null), 3000);
+        el.onloadedmetadata = () => finish(true);
+        el.oncanplay = () => finish(true);
+        el.onerror = () => finish(false);
+        el.src = url;
+        try { el.load(); } catch {}
+      });
+    };
+
+    const probeHttp = () => {
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 3000) : 0;
+      const opts = ctrl ? { method: 'HEAD', signal: ctrl.signal } : { method: 'HEAD' };
+      return fetch(url, opts).then(res => {
+        if (res.ok) return true;
+        if (res.status === 405 || res.status === 501) {
+          const getOpts = ctrl ? { headers: { Range: 'bytes=0-0' }, signal: ctrl.signal } : { headers: { Range: 'bytes=0-0' } };
+          return fetch(url, getOpts).then(r => {
+            if (r.body && r.body.cancel) r.body.cancel().catch(() => {});
+            return r.ok;
+          });
+        }
+        return false;
+      }).catch(err => {
+        if (err && err.name === 'AbortError') return null;
+        return probeAudio();
+      }).finally(() => clearTimeout(timer));
+    };
+
+    const isFile = typeof location !== 'undefined' && location.protocol === 'file:';
+    const run = (!isFile && typeof fetch === 'function') ? probeHttp() : probeAudio();
+    this.probing[a] = run.then(val => {
+      if (val !== null && this.baked[a] !== true) this.baked[a] = val;
+      delete this.probing[a];
+      return this.baked[a];
+    });
+    return this.probing[a];
   },
 
   english() { return this.voices.filter(v => /^en([-_]|$)/i.test(v.lang)); },
 
-  choose() {
-    const want = Store.s.settings.accent === 'uk' ? /^en[-_]GB/i : /^en[-_]US/i;
+  choose(accent) {
+    const want = this.accentOf(accent) === 'uk' ? /^en[-_]GB/i : /^en[-_]US/i;
     const score = v => {
       let n = want.test(v.lang) ? 100 : 0;
       if (/natural|neural|premium|enhanced/i.test(v.name)) n += 40;
@@ -45,72 +195,183 @@ const Voice = {
   },
 
   stop() {
+    this.token++;
+    this.unlocking = false;
+    this.playingFile = false;
+    if (this.player) {
+      const a = this.player;
+      a.onloadedmetadata = a.onplaying = a.onended = a.onerror = a.onstalled = null;
+      try { a.pause(); } catch {}
+    }
     const f = this.cur;
     this.cur = null;
-    if (this.supported) speechSynthesis.cancel();
     if (f) f(false);
+    if (this.supported) speechSynthesis.cancel();
   },
 
   // Resolves true when the line was finished, false when something interrupted it.
-  async say(text, { slow = false, pitch = 1.12, force = false } = {}) {
-    if (!force) await Pause.gate();
+  async say(text, { slow = false, pitch = 1.12, force = false, accent } = {}) {
+    while (!force && Pause.n) await Pause.gate();
     this.stop();
-    const rate = (Store.s.settings.rate === 'slow' ? 0.74 : 0.94) * (slow ? 0.78 : 1);
-    const guess = 400 + text.length * 70 / rate;
+    const acc = this.accentOf(accent);
+    const isSlow = Store.s.settings.rate === 'slow';
+    const synthRate = (isSlow ? 0.74 : 0.94) * (slow ? 0.78 : 1);
+    const fileRate = isSlow ? (slow ? 0.82 : 0.86) : (slow ? 0.88 : 1);
+    const guess = 400 + text.length * 70 / synthRate;
+    const url = this.file(text, acc);
+    const tryFile = !!url && !this.missing.has(url) && typeof Audio !== 'undefined' && !(this.baked[acc] === false && (this.fileFails[acc] || 0) >= 3);
     Music.duck(true);
     return new Promise(done => {
-      let over = false, startTimer = 0, watchdog = 0, tries = 0;
+      let over = false, fellBack = false, loadTimer = 0, startTimer = 0, watchdog = 0, tries = 0, tok = 0;
+      const active = () => !over && !fellBack && this.token === tok;
+      const detachAudio = () => {
+        if (!tok || this.token !== tok) return;
+        this.playingFile = false;
+        const a = this.player;
+        if (!a) return;
+        a.onloadedmetadata = a.onplaying = a.onended = a.onerror = a.onstalled = null;
+        try { a.pause(); } catch {}
+      };
       const finish = ok => {
         if (over) return;
         over = true;
-        clearTimeout(startTimer); clearTimeout(watchdog);
+        clearTimeout(loadTimer); clearTimeout(startTimer); clearTimeout(watchdog);
+        detachAudio();
         if (this.cur === finish) this.cur = null;
         Music.duck(false);
         done(ok);
       };
       this.cur = finish;
-      if (!this.supported) { watchdog = setTimeout(finish, guess, true); return; }
 
       const paced = t0 => {
-        clearTimeout(startTimer);
-        const spent = t0 ? performance.now() - t0 : 0;
-        if (spent > guess * 0.25) finish(true); else setTimeout(finish, guess - spent, true);
-      };
-      const speak = () => {
-        if (over) return;
-        const mine = ++tries, live = () => mine === tries && !over;
-        const v = this.choose();
-        const u = new SpeechSynthesisUtterance(text);
-        if (v) u.voice = v;
-        u.lang = v ? v.lang.replace('_', '-') : (Store.s.settings.accent === 'uk' ? 'en-GB' : 'en-US');
-        u.rate = rate; u.pitch = pitch;
-        // Network voices can hang or fail offline: drop that voice and try the next one once.
-        const nextVoice = () => {
-          if (!live()) return;
-          if (v && mine < 3) {
-            this.bad.add(v.voiceURI);
-            tries++;
-            speechSynthesis.cancel();
-            setTimeout(speak, 60);
-          } else paced(0);
-        };
-        u.onstart = () => { if (live()) clearTimeout(startTimer); };
-        const t0 = performance.now();
-        // Without a usable voice some browsers "finish" at once; keep the pace of a spoken line.
-        u.onend = () => { if (live()) paced(t0); };
-        u.onerror = e => {
-          if (!live()) return;
-          if (e.error === 'interrupted' || e.error === 'canceled') finish(false);
-          else if (e.error === 'not-allowed') paced(0);
-          else nextVoice();
-        };
-        this.utterance = u;            // Chrome drops end events of collected utterances
-        speechSynthesis.speak(u);
         clearTimeout(startTimer); clearTimeout(watchdog);
-        startTimer = setTimeout(nextVoice, 2600);
-        watchdog = setTimeout(() => live() && finish(true), guess * 2 + 3500);
+        const spent = t0 ? performance.now() - t0 : 0;
+        if (spent > guess * 0.25) finish(true); else watchdog = setTimeout(finish, guess - spent, true);
       };
-      setTimeout(speak, 40);           // cancel() then speak() in one tick is lost in Chrome
+
+      const speakSynth = () => {
+        if (over) return;
+        this.lastSource = this.supported ? 'synth' : 'silent';
+        if (!this.supported) { watchdog = setTimeout(finish, guess, true); return; }
+        const speak = () => {
+          if (over) return;
+          const mine = ++tries, live = () => mine === tries && !over;
+          const v = this.choose(acc);
+          const u = new SpeechSynthesisUtterance(text);
+          if (v) u.voice = v;
+          u.lang = v ? v.lang.replace('_', '-') : (acc === 'uk' ? 'en-GB' : 'en-US');
+          u.rate = synthRate; u.pitch = pitch;
+          // Network voices can hang or fail offline: drop that voice and try the next one once.
+          const nextVoice = () => {
+            if (!live()) return;
+            if (v && mine < 3) {
+              this.bad.add(v.voiceURI);
+              tries++;
+              speechSynthesis.cancel();
+              setTimeout(speak, 60);
+            } else paced(0);
+          };
+          u.onstart = () => { if (live()) clearTimeout(startTimer); };
+          const t0 = performance.now();
+          // Without a usable voice some browsers "finish" at once; keep the pace of a spoken line.
+          u.onend = () => { if (live()) paced(t0); };
+          u.onerror = e => {
+            if (!live()) return;
+            if (e.error === 'interrupted' || e.error === 'canceled') finish(false);
+            else if (e.error === 'not-allowed') paced(0);
+            else nextVoice();
+          };
+          this.utterance = u;          // Chrome drops end events of collected utterances
+          speechSynthesis.speak(u);
+          clearTimeout(startTimer); clearTimeout(watchdog);
+          startTimer = setTimeout(nextVoice, 2600);
+          watchdog = setTimeout(() => live() && finish(true), guess * 2 + 3500);
+        };
+        setTimeout(speak, 40);         // cancel() then speak() in one tick is lost in Chrome
+      };
+
+      if (!tryFile) { speakSynth(); return; }
+
+      const fallback = (countFail = false, markMissing = false) => {
+        if (!active()) return;
+        fellBack = true;
+        if (countFail) this.fileFails[acc] = (this.fileFails[acc] || 0) + 1;
+        if (markMissing && (typeof navigator === 'undefined' || navigator.onLine !== false)) this.missing.add(url);
+        clearTimeout(loadTimer); clearTimeout(watchdog);
+        detachAudio();
+        speakSynth();
+      };
+
+      const applyRate = el => {
+        el.preservesPitch = true;
+        if ('webkitPreservesPitch' in el) el.webkitPreservesPitch = true;
+        if ('mozPreservesPitch' in el) el.mozPreservesPitch = true;
+        el.defaultPlaybackRate = fileRate;
+        el.playbackRate = fileRate;
+      };
+
+      const a = this.ensurePlayer();
+      if (!a) { speakSynth(); return; }
+      tok = ++this.token;
+      this.unlocking = false;
+      this.playingFile = true;
+      a.onloadedmetadata = a.onplaying = a.onended = a.onerror = a.onstalled = null;
+      try { a.pause(); } catch {}
+      a.muted = false;
+      a.volume = 1;
+      a.preload = 'auto';
+      a.onloadedmetadata = () => {
+        if (!active()) return;
+        this.baked[acc] = true;
+        this.fileFails[acc] = 0;
+        this.missing.delete(url);
+        applyRate(a);
+        if (Number.isFinite(a.duration) && a.duration > 0) {
+          clearTimeout(watchdog);
+          watchdog = setTimeout(() => { if (active()) finish(true); }, Math.max(2500, Math.ceil((a.duration / fileRate) * 1000) + 3500));
+        }
+      };
+      a.onplaying = () => {
+        if (!active()) return;
+        clearTimeout(loadTimer);
+        if (Math.abs(a.playbackRate - fileRate) > 0.001) applyRate(a);
+        this.unlocked = true;
+        this.lastSource = 'file';
+        this.baked[acc] = true;
+        this.fileFails[acc] = 0;
+        this.missing.delete(url);
+      };
+      a.onended = () => {
+        if (!active()) return;
+        finish(true);
+      };
+      a.onerror = () => {
+        if (!active()) return;
+        const missing = !a.error || a.error.code === 4;
+        fallback(true, missing);
+      };
+      a.src = url;
+      applyRate(a);
+      loadTimer = setTimeout(() => fallback(false, false), 4500);
+      watchdog = setTimeout(() => { if (active()) finish(true); }, guess * 2 + 4500);
+      try {
+        const p = a.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(err => {
+            if (!active()) return;
+            if (err && err.name === 'NotAllowedError') {
+              this.unlocked = false;
+              fallback(false, false);
+            } else if (err && err.name === 'AbortError') {
+              fallback(false, false);
+            } else {
+              fallback(true, !!(err && err.name === 'NotSupportedError'));
+            }
+          });
+        }
+      } catch {
+        fallback(true, false);
+      }
     });
   },
 };
@@ -119,6 +380,7 @@ const Sfx = {
   ctx: null, out: null, noiseBuf: null,
 
   unlock() {
+    Voice.unlock();
     if (!this.ctx) {
       const A = window.AudioContext || window.webkitAudioContext;
       if (!A) return;

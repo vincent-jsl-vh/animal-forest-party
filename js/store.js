@@ -39,6 +39,8 @@ const Store = {
         d[k] = (typeof v === 'object' && !Array.isArray(v)) ? { ...d[k], ...v } : v;
       }
     }
+    if (d.settings.accent !== 'us' && d.settings.accent !== 'uk') d.settings.accent = 'us';
+    if (d.settings.rate !== 'slow' && d.settings.rate !== 'normal') d.settings.rate = 'slow';
     this.s = d;
     // Words from before the postman came: all are ready for a first visit, five a day.
     const today = this.today();

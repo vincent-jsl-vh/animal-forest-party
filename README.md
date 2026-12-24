@@ -4,8 +4,8 @@
 
 ## 怎么玩
 
-用 Edge 双击打开 `index.html`。Edge 自带自然的英文语音（需要联网）；Chrome 用 Google 英文语音。
-没有英文语音时，右上角小锁会出现红点，家长后台里有安装说明。
+直接双击打开 `index.html` 就能玩（Chrome、Edge、Safari 均可）。游戏内置预录英文绘本配音（`voice/us/` 甜美绘本 · Leda 与 `voice/uk/` 俏皮小熊 · Puck），离线和 `file://` 双击均可播放，无需安装系统英文语音。
+如果缺少预录音频，会自动回退到浏览器自带的英文朗读；只有两者都不可用时，右上角小锁才会出现红点并在家长后台给出安装说明。
 
 在平板上玩需要放到 HTTPS 网址上，否则浏览器不给麦克风，开口环节会自动改成「拍一拍跟着说」。
 
@@ -99,6 +99,8 @@
 
 「小熊听你的」听出是哪个词就直接照做；听到声音但没听清，小熊会问 "I hear you! Which one?"，请宝宝点图；一直没出声也可以点图。没有麦克风或家长关掉麦克风时，全程点图玩。
 
+小剧场的句子是临时拼出来的，有两千多句，没有预录配音，用浏览器朗读。
+
 ### 字母泡泡
 
 前三张地图的小路上有 12 组泡泡，每组 2 到 3 个字母。每组分三步：用手指描字母、戳破听到的字母、找出这个字母开头的单词。
@@ -119,7 +121,8 @@
 | `js/data.js` | 单词、关卡、字母分组、跟读容错词 |
 | `js/letters.js` | 26 个字母的笔画，描字母和画字母都用它 |
 | `js/store.js` | 本机存档，复习日程 |
-| `js/audio.js`、`js/mic.js` | 语音朗读、合成音效、听宝宝说话 |
+| `js/audio.js`、`js/mic.js` | 预录配音播放（带浏览器语音回退）、合成音效、听宝宝说话 |
+| `voice/` | Gemini TTS 预录英文配音（`us` 为 Leda，`uk` 为 Puck），由 `tools/voices-gemini.py` 生成 |
 | `js/art.js` | 把水粉图片摆上屏幕，叠加会动的表情和灯光；用小写字母图片拼出单词 |
 | `img/` | 水粉画面，由 `tools/` 生成，不要手改 |
 | `js/core.js` | 场景、答题、小手示范、护眼休息 |
@@ -140,4 +143,18 @@
 ```
 python tools/bake.py            # 全部
 python tools/bake.py bear-*,sun # 只生成这几张
+```
+
+## 重录配音
+
+游戏里所有英文台词由 `node tools/voice-lines.js` 自动提取，文件名规则与 `js/audio.js` 的 `Voice.file()` 及 `tools/voices.py` 的 `slug()` 一致。配音文件使用 Gemini TTS 预录并编码为 24 kHz 单声道 MP3：
+
+- `voice/us/<slug>.mp3`：Gemini `Leda`（甜美绘本姐姐）
+- `voice/uk/<slug>.mp3`：Gemini `Puck`（俏皮小熊）
+
+配置 `GEMINI_API_KEY` 环境变量（或通过 `--key-file` 指定密钥文件）后，运行 `tools/voices-gemini.py` 即可增量补录缺失台词；也支持优先使用免费 Key、日额度耗尽后自动切换付费 Key（`GEMINI_FREE_API_KEY` / `GEMINI_PAID_API_KEY` 或 `--free-key-file` / `--paid-key-file`）：
+
+```
+python tools/voices-gemini.py --voice leda --out voice/us
+python tools/voices-gemini.py --voice puck --out voice/uk --free-key-file free.key --paid-key-file paid.key
 ```
