@@ -20,7 +20,7 @@ function mixKinds(words) {
 // `n` orders: the kinds take turns, and no word comes twice as long as there are others.
 function mixOrders(n) {
   const kinds = shuffle(mixKinds(playWords())), used = new Set(), list = [];
-  const take = words => { const w = pick(words.filter(x => !used.has(x)).length ? words.filter(x => !used.has(x)) : words); used.add(w); return w; };
+  const take = words => { const free = words.filter(x => !used.has(x)), w = homely(free.length ? free : words)[0]; used.add(w); return w; };
   while (list.length < n) {
     const m = kinds[list.length % kinds.length];
     const text = phrase(take(m.first.filter(w => w !== 'one')), take(m.second));       // "one cat" is no surprise
@@ -65,7 +65,7 @@ class PairQuiz extends Quiz {
 }
 
 Scenes.mix = async sc => {
-  sc.back.innerHTML = SCENERY.stage();
+  enterStage(sc, 'mix');
   let quiz = null, repeat = () => quiz && quiz.repeat();
   sc.hud({ repeat: () => repeat() });
   const mid = Store.s.mid.mix;

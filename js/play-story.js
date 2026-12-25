@@ -79,33 +79,15 @@ const TALE_ENDS = {
 const seenLeast = list => shuffle(list).sort((a, b) => (Store.s.tales[a] || 0) - (Store.s.tales[b] || 0));
 
 Scenes.story = async sc => {
-  sc.back.innerHTML = SCENERY.stage();
+  enterStage(sc, 'story');
   const s = { sc, hero: '', place: '', friend: '', repeat: () => {} };
   sc.hud({ repeat: () => s.repeat() });
   const words = playWords();
   const heroes = HEROES.filter(w => words.includes(w)), seen = Object.keys(STORY_PLACES).filter(id => Store.isDone(id) || Store.s.settings.unlockAll);
   const places = seen.length > 2 ? seen : ['meadow', 'picnic', 'cave'];
 
-  // Three cards and a question; nothing is wrong here.
-  const choose = async (cls, list, art, question, name = w => w) => {
-    const row = sc.add(el('div', `tale-row ${cls}`));
-    const nodes = list.map((w, i) => {
-      const b = button('tale-card', `<span class="in">${art(w)}</span>`, name(w));
-      row.append(b);
-      animate(b, [{ scale: '.2', opacity: 0 }, { scale: '1.07', opacity: 1, offset: 0.7 }, { scale: '1', opacity: 1 }], 480, { delay: i * 110, fill: 'backwards' });
-      return b;
-    });
-    const ask = () => sc.lines([question]);
-    s.repeat = sc.resume = ask;
-    ask();
-    let stop = () => {}, turn = 0;
-    const b = await anyTap(sc, nodes, { hint: () => { stop(); stop = showHand(sc, nodes[turn++ % nodes.length]); ask(); }, ms: 8000, alone: 3 });
-    stop(); sc.hush(); Sfx.good(); hop(b);
-    row.classList.add('chosen'); b.classList.add('picked');
-    s.repeat = sc.resume = () => {};
-    return { word: list[nodes.indexOf(b)], node: b, row };
-  };
-  const away = async row => { await sc.guard(animate(row, [{ opacity: 1 }, { opacity: 0 }], 240)); row.remove(); };
+  const choose = (cls, list, art, question, name) => pickCard(sc, { cls, list, art, question, name, again: f => { s.repeat = f; } });
+  const away = row => cardsAway(sc, row);
 
   await sc.wait(400);
   const book = sc.add(el('div', 'tale-book', pic('popbook')));
@@ -113,11 +95,11 @@ Scenes.story = async sc => {
   await sc.lines([() => Sfx.sparkle(), 'Story time!', "Let's make a story!"]);
   await away(book);
 
-  const who = await choose('of-who', Store.leastPractised(heroes).slice(0, 6).sort(() => Math.random() - 0.5).slice(0, 3), w => ANIMAL_ART[w](), 'Who is in the story?');
+  const who = await choose('of-who', homely(Store.leastPractised(heroes).slice(0, 8)).slice(0, 3), w => ANIMAL_ART[w](), 'Who is in the story?');
   s.hero = who.word; s.both = `The ${s.hero}`;
   await sc.lines([() => Sfx.animal(s.hero), `The ${s.hero}!`]);
   await away(who.row);
-  const where = await choose('of-where', shuffle(places).slice(0, 3), id => MAP_ART[id](), `Where does the ${s.hero} go?`, id => STORY_PLACES[id]);
+  const where = await choose('of-where', homely(places, ISLANDS.filter(x => x.page === sc.page).map(x => x.id)).slice(0, 3), id => MAP_ART[id](), `Where does the ${s.hero} go?`, id => STORY_PLACES[id]);
   s.place = where.word;
   await sc.lines([`To ${STORY_PLACES[s.place]}!`]);
   await away(where.row);
@@ -165,19 +147,11 @@ Scenes.story = async sc => {
   if (act === 'sleep') sc.back.append(el('div', 'sky-show on-moon', SKY_SHOW.moon()));
   s.node.innerHTML = actArt(act, s.hero);
   if (s.friend) { s.found.classList.remove('is-happy'); s.found.innerHTML = actArt(act, s.friend); }
-  let beat = 0;
-  const drum = setInterval(() => {
-    if (Pause.n || !sc.alive) return;
-    if (act === 'sleep') { if (beat % 6 === 0) Sfx.yawn(); }
-    else if (act === 'eat') { if (beat % 2 === 0) Sfx.crunch(); }
-    else Sfx.marimba([392, 523, 659, 523][beat % 4], 0, 0.24);
-    beat++;
-  }, 420);
-  sc.ending.push(() => clearInterval(drum));
+  const hush = beatOf(sc, act);
   await sc.wait(700);
   await sc.lines([TALE_ENDS[act](s)]);
   await sc.wait(900);
-  clearInterval(drum);
+  hush();
 
   // The last page: the story once more, picture by picture.
   for (const k of [kind, act]) Store.s.tales[k] = (Store.s.tales[k] || 0) + 1;

@@ -110,6 +110,16 @@ const Voice = {
     return s ? `voice/${this.accentOf(accent)}/${s}.mp3` : '';
   },
 
+  // "Say: red bus!" -> "Say:", "Red bus!". Only pauses are cut, so the pieces sound like the whole sentence.
+  clauses(text) { return (text.match(/[^.!?:]+[.!?:]+/g) || [text]).map(t => cap(t.trim())); },
+
+  // What to play for a sentence: its own recording, or its clauses when all of those are recorded.
+  takes(text, accent) {
+    const a = this.accentOf(accent), has = t => RECORDED[a].has(this.slug(t)) && !this.missing.has(this.file(t, a));
+    const parts = has(text) ? [] : this.clauses(text);
+    return parts.length > 1 && parts.every(has) ? parts : [text];
+  },
+
   hasBaked(accent) {
     return this.baked[this.accentOf(accent)] === true;
   },
@@ -210,7 +220,14 @@ const Voice = {
   },
 
   // Resolves true when the line was finished, false when something interrupted it.
-  async say(text, { slow = false, pitch = 1.12, force = false, accent } = {}) {
+  async say(text, o = {}) {
+    const takes = this.takes(text, o.accent);
+    if (takes.length > 1 && /^http/.test(location.protocol)) takes.slice(1).forEach(t => fetch(this.file(t, o.accent)).catch(() => {}));   // no wait between the pieces
+    for (const t of takes) if (!(await this.play(t, o))) return false;
+    return true;
+  },
+
+  async play(text, { slow = false, pitch = 1.12, force = false, accent } = {}) {
     while (!force && Pause.n) await Pause.gate();
     this.stop();
     const acc = this.accentOf(accent);
@@ -456,8 +473,9 @@ const Sfx = {
   clunk() { this.tone([[0, 210], [0.09, 120]], { type: 'triangle', d: 0.14, v: 0.4 }); this.noise({ d: 0.05, v: 0.16, f: 700 }); },
   splash() { this.noise({ a: 0.02, d: 0.35, v: 0.13, f: 1100, q: 0.6 }); this.tone([[0, 300], [0.12, 720]], { at: 0.05, d: 0.12, v: 0.12 }); },
   creak() { this.tone([[0, 150], [0.35, 330]], { type: 'sawtooth', a: 0.05, d: 0.35, v: 0.07, filters: [['bandpass', 800, 5]] }); },
+  clap(n = 26, long = 1.3) { for (let i = 0; i < n; i++) this.noise({ at: Math.random() * long, d: 0.035, v: 0.1 + Math.random() * 0.08, f: 1100 + Math.random() * 900, q: 1.6 }); },
   cheer() {
-    for (let i = 0; i < 26; i++) this.noise({ at: Math.random() * 1.3, d: 0.035, v: 0.1 + Math.random() * 0.08, f: 1100 + Math.random() * 900, q: 1.6 });
+    this.clap();
     this.noise({ a: 0.25, d: 1.1, v: 0.045, f: 1300, q: 0.5 });
     [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => this.marimba(f, i * 0.12, 0.26));
   },

@@ -1,5 +1,12 @@
 'use strict';
-// Every English sentence the game can say, read out of js/*.js.   node tools/voice-lines.js  prints a JSON list.
+// What has to be recorded for the game, read out of js/*.js.
+//   node tools/voice-lines.js          prints a JSON list of recordings
+//   node tools/voice-lines.js --all    prints every sentence the game can say
+//   node tools/voice-lines.js --joins  prints the sentences that tools/voice-join.py can make out of others
+//   node tools/voice-lines.js --index  writes js/recorded.js, the list of recordings the game can use; run it after recording
+// A sentence that was recorded whole stays whole. Any other sentence is recorded clause by clause, and a clause only once:
+// "Say: red bus!" needs "Say:" and "Red bus!", and "Red bus!" is there already.
+// Statements and orders can also take their last words from another whole sentence: "The cat wants the" + "red bus.".
 // Plain strings are found by themselves. A pattern such as `Where is the ${word}?` needs a row in FILL below;
 // a pattern without a row stops the tool, so new game text cannot stay without a recording unnoticed.
 // Patterns that put two free words together have thousands of sentences: they are in SPOKEN_LIVE and stay with the browser voice.
@@ -82,6 +89,9 @@ const FILL = {
   'To ${STORY_PLACES[s.place]}!': each(places, p => `To ${p}!`), '${cap(STORY_PLACES[s.place])}.': each(places, p => `${cap(p)}.`), 'Oh no! The ${s.hero} is ${w}.': G.HEROES.flatMap(h => ['sad', 'scared'].map(w => `Oh no! The ${h} is ${w}.`)),
   '${cap(withArticle(thing))}!': each(named, t => `${t}!`), '${cap(withArticle(thing))}.': each(named, t => `${t}.`), '${cap(thing)}.': [], '${cap(act)}!': [],
   ['${s.both} dance' + s1 + ' and dance' + s1 + '!']: ending('dance'), ['${s.both} jump' + s1 + ' up and down!']: ending('jump'), ['${s.both} run' + s1 + ' home!']: ending('run'), ['${s.both} eat' + s1 + ' an apple!']: ending('eat'),
+  // the shows of the later theatres: nothing but words and sentences from the rows above
+  'Hello, ${m.who}!': [], '${cap(said)}!': [], 'The ${p.who}!': [], "I'm ${p.mood}!": [], '${cap(p.act)}!': [], 'Look! I can ${p.act}!': [],
+  'Who is ${run.list[a].mood}?': [], 'Who can ${run.list[b].act}?': [], 'Yes! ${cap(p[key])}!': [],
   // letters
   "Let's draw ${k}!": each(G.LETTERS, k => `Let's draw ${k}!`), '${k}! Good job!': each(G.LETTERS, k => `${k}! Good job!`), 'Pop the ${k}!': each(G.LETTERS, k => `Pop the ${k}!`),
   '${k}. ${cap(word)}!': each(G.LETTERS, k => `${k}. ${cap(G.ABC[k])}!`), "That's ${x}.": each(G.LETTERS, k => `That's ${k}.`),
@@ -124,4 +134,47 @@ for (const w of G.ALL_WORDS) { out.add(G.introOf(w)); out.add(G.thatIs(w)); }
 for (const k of G.LETTERS) { out.add(G.isFor(k)); out.add(`${k}. ${G.isFor(k)}`); }       // the second one is in the parent area
 
 if (unknown.size) { console.error('No row in FILL for:\n' + [...unknown].join('\n')); process.exit(1); }
-console.log(JSON.stringify([...out].sort()));
+const { slug, clauses } = vm.runInContext('({ slug: t => Voice.slug(t), clauses: t => Voice.clauses(t) })', box), VOICE = path.join(JS, '..', 'voice');
+const files = Object.fromEntries(['us', 'uk'].map(a => [a, fs.readdirSync(path.join(VOICE, a)).filter(f => f.endsWith('.mp3')).map(f => f.slice(0, -4)).sort()]));
+if (process.argv[2] === '--index') {
+  const uk = new Set(files.uk), us = new Set(files.us), both = files.us.filter(s => uk.has(s)), only = (a, other) => files[a].filter(s => !other.has(s));
+  const text = `'use strict';\n// Made by node tools/voice-lines.js --index: the recordings in voice/us and voice/uk.\nconst RECORDED = (() => {
+  const both = '${both.join(' ')}', us = '${only('us', uk).join(' ')}', uk = '${only('uk', us).join(' ')}';
+  return { us: new Set(\`\${both} \${us}\`.split(' ')), uk: new Set(\`\${both} \${uk}\`.split(' ')) };\n})();\n`;
+  fs.writeFileSync(path.join(JS, 'recorded.js'), text);
+  console.log(`js/recorded.js: us ${files.us.length}, uk ${files.uk.length}`);
+} else if (process.argv[2] === '--all') console.log(JSON.stringify([...out].sort()));
+else {
+  const STATE = path.join(__dirname, 'voice-joined.json'), state = fs.existsSync(STATE) ? JSON.parse(fs.readFileSync(STATE, 'utf8')) : { joined: [], whole: [] };
+  const joined = new Set(state.joined), whole = new Set(state.whole), there = new Set([...files.us, ...files.uk]);
+  const list = [...new Set([...out].flatMap(t => (there.has(slug(t)) ? [t] : clauses(t))))].sort(), recorded = t => there.has(slug(t)) && !joined.has(t);
+  // Opening and last words. An opening sounds different before a vowel ("the apple"), and "!" is said in another way than ".".
+  const WORDS = new Set([...spoken, ...G.SAY_ALOUD].map(w => w.toLowerCase())), ask = t => t.endsWith('?');
+  const parts = t => {
+    const w = t.toLowerCase().replace(/[.!?]$/, '').split(' ');
+    if (/[.!?:] /.test(t)) return null;
+    for (let k = 2; k < w.length; k++) {
+      const end = w.slice(k).join(' ');
+      if (WORDS.has(end)) return { end, open: `${w.slice(0, k).join(' ')} ${/^[aeiou]/.test(end) ? 'V' : 'C'}`, tail: end + (t.endsWith('!') ? '!' : '.') };
+    }
+    return null;
+  };
+  const P = new Map(list.map(t => [t, parts(t)]).filter(x => x[1]));
+  // Record as few as possible: again and again the sentence whose opening and last words help the most others.
+  const opens = new Set(), tails = new Set(), add = t => { const p = P.get(t); if (p) { if (!ask(t)) opens.add(p.open); tails.add(p.tail); } };
+  const must = t => recorded(t) || ask(t) || whole.has(t) || !P.has(t);
+  list.filter(must).forEach(add);
+  let left = list.filter(t => !must(t)); const made = new Set();
+  for (;;) {
+    left = left.filter(t => { const p = P.get(t), can = opens.has(p.open) && tails.has(p.tail); if (can) made.add(t); return !can; });
+    if (!left.length) break;
+    const helps = t => { const p = P.get(t); return left.filter(u => u !== t && (opens.has(P.get(u).open) || P.get(u).open === p.open) && (tails.has(P.get(u).tail) || P.get(u).tail === p.tail)).length; };
+    const best = left.map(t => [helps(t), t]).sort((a, b) => b[0] - a[0] || (a[1] < b[1] ? -1 : 1))[0][1];
+    add(best); left.splice(left.indexOf(best), 1);
+  }
+  if (/^--joins/.test(process.argv[2] || '')) {
+    // --joins-test: the same for sentences that are recorded, to compare the result with the real recording
+    const from = list.filter(t => P.has(t) && !made.has(t)), rows = process.argv[2] === '--joins' ? [...made].filter(t => !there.has(slug(t))) : from.filter(t => recorded(t) && !ask(t));
+    console.log(JSON.stringify(rows.map(text => { const p = P.get(text); return { text, end: p.end, opens: from.filter(t => !ask(t) && P.get(t).open === p.open).map(t => [t, P.get(t).end]), ends: from.filter(t => P.get(t).tail === p.tail) }; })));
+  } else console.log(JSON.stringify(list.filter(t => !made.has(t))));
+}

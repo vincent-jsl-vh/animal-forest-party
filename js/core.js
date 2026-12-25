@@ -86,7 +86,7 @@ class Scene {
       const b = this.add(button('round home', ICONS.map, 'Back to the map'), this.root);
       let armed = 0;                         // two taps, so a stray palm does not leave the game
       b.onclick = () => {
-        if (Date.now() - armed < 3500) { Sfx.whoosh(); Game.go('map'); return; }
+        if (Date.now() - armed < 3500) { Sfx.whoosh(); Game.go('map', { page: this.page }); return; }
         armed = Date.now(); Sfx.tap(); b.classList.add('armed');
         setTimeout(() => b.classList.remove('armed'), 3500);
       };

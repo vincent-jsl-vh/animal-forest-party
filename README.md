@@ -11,7 +11,7 @@
 
 ## 关卡
 
-四张地图，20 座岛，四个派对，三个小剧场游戏，101 个单词，26 个字母。玩完派对树屋，小船带宝宝去第二张地图；玩完雪花小山，热气球带宝宝飞上第三张；玩完魔法天空，小火车带宝宝去第四张。
+四张地图，20 座岛，四个派对，四座小剧场（六个游戏），101 个单词，26 个字母。玩完派对树屋，小船带宝宝去第二张地图；玩完雪花小山，热气球带宝宝飞上第三张；玩完魔法天空，小火车带宝宝去第四张。
 
 | 岛 | 单词 | 玩法 |
 | --- | --- | --- |
@@ -151,9 +151,18 @@
 学过的贴纸都能带进派对摆，四个派对的布置分开保存。
 吹蜡烛可以用手点或划。如果之前允许过麦克风，也可以真的吹；派对自己不会弹出麦克风请求。
 
-### 小熊小剧场
+### 小剧场
 
-每张地图下方都有一座小剧场，用学过的词玩，不教新词，也不挡住下一座岛。出现新游戏时，地图上会提示一次。
+每张地图下方都有一座自己的小剧场，用学过的词玩，不教新词，也不挡住下一座岛。出现新游戏时，地图上会提示一次。
+
+| 剧场 | 自己的演出 | 什么时候出现 | 玩法 |
+| --- | --- | --- | --- |
+| 小熊小剧场（第一张） | 下面三个老游戏 | | |
+| 海边剧场（第二张） | 小动物时装秀 | 玩完雪花小山 | 听 "Red hat! Put on the red hat!"，从衣架上取下来给小动物穿戴，穿好就走红毯、拍照。三位模特走完，由宝宝给小熊自由搭配 |
+| 帐篷剧场（第三张） | 谁的影子 | 玩完玩具小屋 | 幕布上只有黑影。一轮听 "Where is the lion?" 找影子，一轮看影子猜 "Who is it?"；猜中就亮灯，影子变回彩色 |
+| 城堡剧场（第四张） | 小小木偶戏 | 玩完抱抱小屋 | 宝宝挑木偶、心情和动作，看它演出来，演的时候点一点木偶会跳。演完三个，小熊问 "Who is happy?" "Who can dance?" |
+
+三个老游戏在每座剧场都能玩，出题时那张地图的词会多一些：
 
 | 游戏 | 什么时候出现 | 玩法 |
 | --- | --- | --- |
@@ -187,6 +196,7 @@
 | `js/store.js` | 本机存档，复习日程 |
 | `js/audio.js`、`js/mic.js` | 预录配音播放（带浏览器语音回退）、合成音效、听宝宝说话 |
 | `voice/` | Gemini TTS 预录英文配音（`us` 为 Leda，`uk` 为 Puck），由 `tools/voices-gemini.py` 生成 |
+| `js/recorded.js` | 已有录音的清单，由 `node tools/voice-lines.js --index` 生成，不要手改 |
 | `js/dyes.js` | 换色公式，由 `tools/bake.py` 生成，不要手改 |
 | `js/art.js` | 把水粉图片摆上屏幕，叠加会动的表情和灯光；用小写字母图片拼出单词 |
 | `img/` | 水粉画面，由 `tools/` 生成，不要手改 |
@@ -198,14 +208,15 @@
 | `js/island-*.js`、`js/parent.js` | 各座岛、家长后台 |
 | `js/grow.js`、`js/grow-games.js` | 岛会长大：长大的画面、小客人和新朋友，各颗星共用的出题方式；第一张地图的十个玩法 |
 | `js/grow-map2.js`、`js/grow-map3.js`、`js/grow-map4.js` | 后面三张地图第二、三颗星的句子清单和玩法，每张十个 |
-| `js/theatre.js` | 小剧场的入口、选游戏的画面和三个游戏共用的部分 |
+| `js/theatre.js` | 四座小剧场：地图上的入口、选游戏的画面、挑词的偏好，和各个游戏共用的部分 |
 | `js/play-mix.js`、`js/play-boss.js`、`js/play-story.js` | 魔法拼词机、小熊听你的、会变的小故事 |
+| `js/show-fashion.js`、`js/show-shadow.js`、`js/show-puppet.js` | 后三座剧场的演出：时装秀、谁的影子、木偶戏 |
 | `js/party.js` | 派对树屋，以及四个派对共用的布置功能 |
 | `js/party-birthday.js`、`js/party-concert.js`、`js/party-pajama.js` | 三个新派对 |
 
 ## 改画面
 
-画面源文件是 `tools/gouache.js`（第一张地图）、`tools/gouache-sea.js`（第二张地图）、`tools/gouache-high.js`（第三张地图和字母）、`tools/gouache-valley.js`（第四张地图）、`tools/gouache-party.js`（三个新派对）、`tools/gouache-mail.js`（小鸭邮差）、`tools/gouache-stage.js`（小剧场和换颜色的东西）、`tools/gouache-grow.js`（第一张地图长大后的岛、小芽、小客人和新朋友）和 `tools/gouache-grow2.js`（后面三张地图的，以及彩色的玩具、图形和衣服）。改完后重新生成图片（需要 Python 和 Chrome 或 Edge）：
+画面源文件是 `tools/gouache.js`（第一张地图）、`tools/gouache-sea.js`（第二张地图）、`tools/gouache-high.js`（第三张地图和字母）、`tools/gouache-valley.js`（第四张地图）、`tools/gouache-party.js`（三个新派对）、`tools/gouache-mail.js`（小鸭邮差）、`tools/gouache-stage.js`（第一座小剧场和换颜色的东西）、`tools/gouache-shows.js`（后三座剧场和它们的演出道具）、`tools/gouache-grow.js`（第一张地图长大后的岛、小芽、小客人和新朋友）和 `tools/gouache-grow2.js`（后面三张地图的，以及彩色的玩具、图形和衣服）。改完后重新生成图片（需要 Python 和 Chrome 或 Edge）：
 
 ```
 python tools/bake.py            # 全部
@@ -217,7 +228,20 @@ python tools/bake.py dyes       # 只算有多种颜色的东西
 
 ## 重录配音
 
-游戏里所有英文台词由 `node tools/voice-lines.js` 自动提取，文件名规则与 `js/audio.js` 的 `Voice.file()` 及 `tools/voices-gemini.py` 的 `slug()` 一致。小剧场里临时拼起来的句子（两个词自由组合）不在清单里，由浏览器朗读。配音文件使用 Gemini TTS 预录并编码为 24 kHz 单声道 MP3：
+要录的英文台词由 `node tools/voice-lines.js` 自动提取（加 `--all` 列出游戏里的全部句子），文件名规则与 `js/audio.js` 的 `Voice.file()` 及 `tools/voices-gemini.py` 的 `slug()` 一致。小剧场里临时拼起来的句子（两个词自由组合）不在清单里，由浏览器朗读。
+
+已经整句录过的照旧整句播放。新句子在停顿处拆开，每段只录一遍，播放时连着放：「Say: red bus!」由「Say:」和「Red bus!」拼成。
+
+陈述句和指令句还可以换句尾：「The cat wants the」和「red bus.」分别从两句完整的录音里剪出来，拼成一句普通的 mp3。清单里已经去掉了能这样拼的句子；问句一律整句录。录完清单以后运行：
+
+```
+python tools/voice-join.py --key-file free.key   # 拼出能拼的句子，每句自动听写检查，三次都听不对就改为整句录
+node tools/voice-lines.js --index                # 更新游戏用的录音清单，录完、拼完或删掉录音后都要运行
+```
+
+哪些句子是拼的、哪些拼不好要整句录，记在 `tools/voice-joined.json`。
+
+配音文件使用 Gemini TTS 预录并编码为 24 kHz 单声道 MP3：
 
 - `voice/us/<slug>.mp3`：Gemini `Leda`（甜美绘本姐姐）
 - `voice/uk/<slug>.mp3`：Gemini `Puck`（俏皮小熊）

@@ -202,7 +202,7 @@ const back = (n, extra = '') => `<img class="bg" src="${IMG(`bg-${n}`)}" alt="" 
 const SCENERY = {
   meadow: () => back('meadow', clouds([[8, 14, 15], [48, 8, 11, 1], [63, 25, 9]])),
   picnic: () => back('picnic', clouds([[34, 13, 12], [76, 17, 15, 1]])),
-  stage: () => back('stage', `<img class="bg tall" src="${IMG('bg-stagetall')}" alt="" draggable="false">`),
+  stage: (k = THEATRES[stageAt].stage) => back(k, `<img class="bg tall" src="${IMG(`bg-${k}tall`)}" alt="" draggable="false">`),
   mail: () => back('mail', clouds([[20, 9, 12], [60, 17, 10, 1]])),
   bridge: () => back('bridge', clouds([[8, 13, 13], [70, 10, 15, 1]])),
   cave: () => back('cave', sparks([[33, 27], [44, 16], [59, 24], [69, 37], [28, 48], [73, 58], [50, 30]])),
@@ -233,7 +233,6 @@ const SCENERY = {
   night: () => back('night', sparks([[10, 14], [33, 10], [67, 15], [91, 12], [84, 40], [18, 38]])),
 };
 const MAP_ART = Object.fromEntries(ISLANDS.concat(PARTIES).map(x => [x.id, () => pic(`map-${x.id}`)]));
-MAP_ART.play = () => pic('map-play');
 MAP_ART.party = () => svg(330, 264, `${image('map-party', 330, 264)}<g transform="translate(48 -12) scale(.435)">${houseLights()}</g>`);
 
 /* ---------- written words ---------- */
@@ -279,6 +278,8 @@ const Pictures = {
   grown: ['sprout', ...GROWS.flatMap(k => [`map-${k}-2`, `map-${k}-3`, ...GUESTS[k].art, `friend-${GUESTS[k].friend}`]),
     ...Object.keys(PAINTED).filter(w => !(w in DYED)).flatMap(w => COLORS.filter(c => c !== PAINTED[w]).map(c => `${w}-${c}`)),
     ...CLOTHES.flatMap(w => COLORS.filter(c => c !== DYED[w]).map(c => `wear-${w}-${c}`)), ...COLORS.map(c => `dab-${c}`), 'bowl'],
+  // The theatres of the later maps, for whoever gets that far.
+  shows: ['map-shore', 'map-tent', 'map-court', 'wardrobe', 'shadowbox', 'puppets', 'bg-shore', 'bg-shoretall', 'rail', 'bg-tent', 'bg-tenttall', 'screen', 'bg-court', 'bg-courttall', 'cross'],
   have: new Set(), coming: new Map(),
   // Every picture is asked for once, and nobody waits longer than 6 seconds for it.
   fetch(url) {
@@ -296,6 +297,6 @@ const Pictures = {
   },
   async start() {
     await Promise.race([Promise.all(this.first.map(n => this.load(n))), sleep(8000)]);
-    (async () => { for (const n of [...this.rest, ...(Store.mapDone(0) ? this.grown : [])]) await this.load(n); })();    // one by one, behind the title page
+    (async () => { for (const n of [...this.rest, ...(Store.mapDone(0) ? [...this.shows, ...this.grown] : [])]) await this.load(n); })();    // one by one, behind the title page
   },
 };

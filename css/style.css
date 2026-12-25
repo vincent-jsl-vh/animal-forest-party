@@ -684,15 +684,16 @@ button:focus-visible { outline: 4px solid #4378a8; outline-offset: 3px; border-r
   .mail-post, .of4 .mail-post { width: calc(var(--u) * 33.5); height: calc(var(--u) * 35); } .mail-post .spell { --h: min(calc(var(--u) * 6), calc(var(--u) * 29 / var(--n))); }
 }
 
-/* ---------- Bear's little theatre: the island on every map, the stage, three games ---------- */
+/* ---------- the little theatres: a house on every map, the stage, the games ---------- */
 .playhouse { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--u) * 19); height: calc(var(--u) * 15.2); --x: 88; --y: 72; translate: -50% -50%; z-index: 8; transition: transform .2s; }
 .playhouse:active { transform: scale(.95); }
 .bg.tall { display: none; object-position: 50% 0; }
-.scene-play .bg, .scene-mix .bg, .scene-boss .bg { object-position: 50% 80%; }
+.scene-play .bg, .scene-mix .bg, .scene-boss .bg, .scene-fashion .bg, .scene-shadow .bg, .scene-puppet .bg { object-position: 50% 80%; }
 .show-bear { position: absolute; left: calc(var(--u) * 50.5); bottom: calc(var(--u) * 2); width: calc(var(--u) * 27); aspect-ratio: 345 / 405; }
 .shows { position: absolute; left: 0; right: 0; top: calc(var(--u) * 14); display: flex; justify-content: center; gap: calc(var(--u) * 5); }
 .show-card, .mix-card, .order, .tale-card { position: relative; border-radius: calc(var(--u) * 4); background: var(--paper); box-shadow: 0 calc(var(--u) * .7) 0 #d9bd8d, 0 calc(var(--u) * 1.4) calc(var(--u) * 2.2) rgba(74, 56, 43, .26); }
 .show-card { width: calc(var(--u) * 31); height: calc(var(--u) * 31); }
+.shows.n4 { gap: calc(var(--u) * 3.4); } .n4 .show-card { width: calc(var(--u) * 26.5); height: calc(var(--u) * 26.5); }
 .show-card .in, .mix-card .in, .order .in, .tale-card .in { position: absolute; inset: 9%; pointer-events: none; }
 .shows.chosen .show-card:not(.picked), .orders.chosen .order:not(.picked), .tale-row.chosen .tale-card:not(.picked) { opacity: .2; transition: opacity .3s; }
 /* a number of the same things */
@@ -703,6 +704,33 @@ button:focus-visible { outline: 4px solid #4378a8; outline-offset: 3px; border-r
 .h3 { --w: 52; } .h3 .mate:nth-child(1) { --l: 24; --t: 0; } .h3 .mate:nth-child(2) { --l: -2; --t: 48; } .h3 .mate:nth-child(3) { --l: 50; --t: 48; }
 .h4 { --w: 48; } .h4 .mate { --t: 0; } .h4 .mate:nth-child(odd) { --l: 0; } .h4 .mate:nth-child(even) { --l: 52; } .h4 .mate:nth-child(n+3) { --t: 52; }
 .h5 { --w: 42; } .h5 .mate { --t: 0; } .h5 .mate:nth-child(odd) { --l: 0; } .h5 .mate:nth-child(even) { --l: 58; } .h5 .mate:nth-child(n+3) { --t: 58; } .h5 .mate:nth-child(5) { --l: 29; --t: 29; }
+/* the fashion show */
+.rail { position: absolute; left: calc(var(--u) * 62); top: calc(var(--u) * 13.5); width: calc(var(--u) * 61); height: calc(var(--u) * 52.6); transition: opacity .4s, translate .5s; } .rail.gone { opacity: 0; translate: calc(var(--u) * 30) 0; pointer-events: none; }
+.hangers { left: 4%; right: 4%; top: calc(var(--u) * 3.6); bottom: auto; height: auto; flex-wrap: wrap; align-content: flex-start; gap: calc(var(--u) * 4.2) calc(var(--u) * .6); }
+.hangers .fruit { width: calc(var(--u) * 18.2); height: calc(var(--u) * 18.2); transform-origin: 50% 0; } .hangers.n2 .fruit { width: calc(var(--u) * 21); height: calc(var(--u) * 21); } .hangers.n2 { gap: calc(var(--u) * 6); } .hangers.n4 { padding: 0 calc(var(--u) * 6); gap: calc(var(--u) * 4.2) calc(var(--u) * 5); } .hangers.n5 .fruit { width: calc(var(--u) * 17); height: calc(var(--u) * 17); } .hangers.n5 { gap: calc(var(--u) * 5.4) calc(var(--u) * 2); }
+.model { position: absolute; left: calc(var(--u) * 14); bottom: calc(var(--u) * 5); width: calc(var(--u) * 36); aspect-ratio: 345 / 405; transform-origin: 50% 100%; z-index: 3; --back: translate(calc(var(--u) * 32), calc(var(--u) * -18)) scale(.42); --front: translate(calc(var(--u) * 32), calc(var(--u) * 1)) scale(1.1); }
+.model .body { display: block; width: 100%; height: 100%; transform-origin: 50% 100%; } .model.waiting .body { animation: want .6s ease-in-out infinite alternate; }
+.model.walking { animation: catwalk 4.3s ease-in-out forwards; } .model.walking .body { animation: strut .42s ease-in-out infinite alternate; }
+@keyframes catwalk { 24%, 34% { transform: var(--back); } 92%, 100% { transform: var(--front); } } @keyframes strut { from { transform: rotate(-3deg); } to { transform: rotate(3deg) translateY(-2.5%); } }
+.flash { position: absolute; width: calc(var(--u) * 34); height: calc(var(--u) * 34); translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, #fff 18%, rgba(255, 252, 236, .8) 34%, rgba(255, 252, 236, 0)); animation: flash .45s ease-out forwards; pointer-events: none; z-index: 12; } @keyframes flash { from { opacity: 1; scale: .4; } to { opacity: 0; scale: 1.25; } }
+/* the shadow show */
+.dusk { position: absolute; inset: 0; background: radial-gradient(ellipse at 45% 45%, rgba(52, 30, 62, .3), rgba(34, 18, 46, .7)); transition: opacity .6s; } .lights .dusk { opacity: .1; }
+.cloth { position: absolute; left: calc(var(--u) * 10); top: calc(var(--u) * 13); width: calc(var(--u) * 84); height: calc(var(--u) * 54.7); } .cloth::before { content: ""; position: absolute; inset: -14% -9%; background: radial-gradient(closest-side, rgba(255, 233, 170, .55), rgba(255, 233, 170, 0)); }
+.cloth-host { position: absolute; left: calc(var(--u) * 98); bottom: calc(var(--u) * 5); width: calc(var(--u) * 26); aspect-ratio: 345 / 405; transition: opacity .3s; } .cloth-host.gone { opacity: 0; }
+.shades { position: absolute; left: 8%; right: 8%; top: 11%; bottom: 17%; display: flex; justify-content: space-evenly; align-items: flex-end; --s: calc(var(--u) * 37); } .shades.n2 { --s: calc(var(--u) * 30); } .shades.n3 { --s: calc(var(--u) * 22.6); } .shades.n4 { --s: calc(var(--u) * 17.2); } .shades.n5 { --s: calc(var(--u) * 13.6); }
+.shade { position: relative; width: var(--s); height: var(--s); transition: opacity .4s; } .shades.chosen .shade:not(.lit) { opacity: .1; }
+.cut { position: absolute; inset: 0; filter: brightness(0) invert(.16) sepia(.9) saturate(1.5) hue-rotate(-16deg) opacity(.9); transition: filter .7s; pointer-events: none; } .lit .cut { filter: none; }
+.cut .in { position: absolute; inset: 3%; transform-origin: 50% 100%; animation: flicker 1.5s ease-in-out infinite alternate; } .lit .cut .in { animation: none; } @keyframes flicker { from { transform: rotate(-1.6deg) scaleY(.985); } to { transform: rotate(1.6deg) scaleY(1.02); } }
+.n4 .cut, .n5 .cut { inset: -7%; }
+.parade .cut { animation: sway .8s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -.27s); }
+.guesses { position: absolute; right: calc(var(--u) * 5); top: calc(var(--u) * 12.5); display: flex; flex-direction: column; gap: calc(var(--u) * 1.5); z-index: 6; } .guess { position: relative; width: calc(var(--u) * 21); height: calc(var(--u) * 21); border-radius: calc(var(--u) * 4); background: var(--paper); box-shadow: 0 calc(var(--u) * .7) 0 #d9bd8d, 0 calc(var(--u) * 1.4) calc(var(--u) * 2.2) rgba(74, 56, 43, .26); } .guess .in { position: absolute; inset: 9%; pointer-events: none; }
+.guesses.chosen .guess:not(.picked) { opacity: .2; transition: opacity .3s; }
+/* the puppet show */
+.puppet { position: absolute; left: calc(var(--u) * 44); top: calc(var(--u) * -6); width: calc(var(--u) * 40); aspect-ratio: 345 / 640; transform-origin: 50% -20%; transition: left .5s, top .5s, width .5s; animation: dangle 2.2s ease-in-out infinite alternate; z-index: 3; } .puppet.playing { animation-duration: .84s; } @keyframes dangle { from { transform: rotate(-1.8deg); } to { transform: rotate(1.8deg); } }
+.strings, .puppet-body { position: absolute; inset: 0; pointer-events: none; } .strings svg { overflow: visible; } .puppet-body { top: 36.72%; }
+.puppet.aside { left: calc(var(--u) * 5); top: calc(var(--u) * -1); width: calc(var(--u) * 35); }
+.tale-row.of-mood { left: calc(var(--u) * 44); right: calc(var(--u) * 3); top: calc(var(--u) * 24); gap: calc(var(--u) * 2.6); } .of-mood .tale-card { width: calc(var(--u) * 25); height: calc(var(--u) * 30); }
+.troupe { position: absolute; left: calc(var(--u) * 13); right: calc(var(--u) * 13); top: calc(var(--u) * 8); display: flex; justify-content: space-between; } .troupe .puppet { position: relative; left: auto; top: auto; width: calc(var(--u) * 32); } .troupe .puppet:nth-child(2) { animation-delay: -1.1s; } .troupe .puppet.picked { scale: 1.12; transition: scale .3s; }
 /* the magic machine */
 .mix-bear { position: absolute; left: calc(var(--u) * 29); bottom: calc(var(--u) * 8); width: calc(var(--u) * 24); aspect-ratio: 345 / 405; }
 .mixer { position: absolute; left: calc(var(--u) * 53); top: calc(var(--u) * 30); width: calc(var(--u) * 46); height: calc(var(--u) * 39.7); }
@@ -741,8 +769,14 @@ button:focus-visible { outline: 4px solid #4378a8; outline-offset: 3px; border-r
 .tale-again { width: calc(var(--u) * 25); height: calc(var(--u) * 20); } .tale-bar .go { position: relative; right: auto; bottom: auto; }
 @media (orientation: portrait) {
   .playhouse { --x: 46; --y: 121; width: calc(var(--u) * 17); height: calc(var(--u) * 13.6); }
-  .bg.tall { display: block; } .scene-play .bg.tall, .scene-mix .bg.tall, .scene-boss .bg.tall { object-position: 50% 0; }
+  .bg.tall { display: block; } .scene-play .bg.tall, .scene-mix .bg.tall, .scene-boss .bg.tall, .scene-fashion .bg.tall, .scene-shadow .bg.tall, .scene-puppet .bg.tall { object-position: 50% 0; }
   .shows { flex-wrap: wrap; top: calc(var(--u) * 17); padding: 0 calc(var(--u) * 3); } .show-card { width: calc(var(--u) * 33); height: calc(var(--u) * 33); }
+  .shows.n4 { gap: calc(var(--u) * 4); } .n4 .show-card { width: calc(var(--u) * 31); height: calc(var(--u) * 31); }
+  .rail { left: calc(var(--u) * 9.5); top: calc(var(--u) * 74); } .model { left: calc(var(--u) * 22); bottom: calc(var(--u) * 51); --back: translate(0, calc(var(--u) * -20)) scale(.42); --front: translate(0, calc(var(--u) * 41)) scale(1.35); } .rail.gone { translate: 0 calc(var(--u) * 20); }
+  .cloth { left: calc(var(--u) * 2); top: calc(var(--u) * 18); width: calc(var(--u) * 76); height: calc(var(--u) * 49.5); } .cloth-host { left: calc(var(--u) * 23); bottom: calc(var(--u) * 8); width: calc(var(--u) * 34); } .shades { --s: calc(var(--u) * 33); } .shades.n2 { --s: calc(var(--u) * 27); } .shades.n3 { --s: calc(var(--u) * 20.6); } .shades.n4 { --s: calc(var(--u) * 15.4); } .shades.n5 { --s: calc(var(--u) * 12.4); }
+  .guesses { left: 0; right: 0; top: calc(var(--u) * 77); flex-direction: row; justify-content: center; gap: calc(var(--u) * 2.4); } .guess { width: calc(var(--u) * 23.6); height: calc(var(--u) * 25); }
+  .puppet { left: calc(var(--u) * 17); top: calc(var(--u) * 6); width: calc(var(--u) * 46); } .puppet.aside { left: calc(var(--u) * 22); top: calc(var(--u) * 2); width: calc(var(--u) * 36); } .tale-row.of-mood { left: 0; right: 0; top: calc(var(--u) * 74); flex-wrap: nowrap; gap: calc(var(--u) * 2); } .of-mood .tale-card { width: calc(var(--u) * 24.4); height: calc(var(--u) * 31); }
+  .troupe { left: calc(var(--u) * 1); right: calc(var(--u) * 1); top: calc(var(--u) * 34); } .troupe .puppet { width: calc(var(--u) * 25.6); }
   .show-bear { left: calc(var(--u) * 23); bottom: calc(var(--u) * 4); width: calc(var(--u) * 34); }
   .mixer { left: calc(var(--u) * 28); top: calc(var(--u) * 27); width: calc(var(--u) * 48); height: calc(var(--u) * 41.5); } .mix-bear { left: calc(var(--u) * 3); bottom: calc(var(--u) * 58); width: calc(var(--u) * 25); }
   .mix-shelf { flex-direction: row; left: 0; right: 0; width: auto; height: calc(var(--u) * 24); gap: calc(var(--u) * 4); } .mix-shelf.first { left: 0; top: calc(var(--u) * 75); } .mix-shelf.second { right: 0; top: calc(var(--u) * 100); }
@@ -901,5 +935,5 @@ fieldset { border: 0; padding: 0; margin: 14px 0; min-width: 0; } legend { font-
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .flake, .beast, .dresser .body, .cloud, .firefly, .word, .hider, .plank, .island.next, .stop.next, .bulb, .ball, .bob, .kin, .sway, .beams, .twinkler, .passing, .drop, .love, .trick span, .dot, .fizz, .glide, .root, .feel > .art, .tear, .sub > .art, .lamp, .count-stone .pebble, .ear-sound, .party-guest .art, .birthday-bear .art, .player .art, .rumble, .fly, .wings, .sprouting, .pal-balloon { animation: none !important; }
+  .flake, .beast, .dresser .body, .cloud, .firefly, .word, .hider, .plank, .island.next, .stop.next, .bulb, .ball, .bob, .kin, .sway, .beams, .twinkler, .passing, .drop, .love, .trick span, .dot, .fizz, .glide, .root, .feel > .art, .tear, .sub > .art, .lamp, .count-stone .pebble, .ear-sound, .party-guest .art, .birthday-bear .art, .player .art, .rumble, .fly, .wings, .sprouting, .pal-balloon, .cut, .cut .in, .puppet, .model.walking .body { animation: none !important; }
 }
