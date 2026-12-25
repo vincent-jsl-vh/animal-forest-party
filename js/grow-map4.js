@@ -124,7 +124,7 @@ Scenes['castle-2'] = sc => {
 Scenes['castle-3'] = sc => starGame(sc, 'castle-3', {
   back: SCENERY.castle(), pool: BLOCKS, prize: x => x[0], intro: ["Let's play with blocks!"],
   async round([a, b], { ask, i }) {
-    const swap = x => { const [c, w] = partsOf(x); return `${pick(COLORS.filter(y => y !== c))} ${w}`; }, all = among(a, [b, ...shuffle([swap(a), swap(b)])], [2, 3, 3, 4, 4][i]), order = `Put the ${a} on the ${b}!`;
+    const swap = x => { const [c, w] = partsOf(x); return `${pick(COLORS.filter(y => y !== c))} ${w}`; }, all = among(a, [b, ...shuffle([swap(a), swap(b)])], [3, 3, 4, 4, 4][i]), order = `Put the ${a} on the ${b}!`;
     const table = sc.add(el('div', 'table')), site = sc.add(el('div', 'site', '<i class="on-top"></i><i class="below"></i>'), table), row = sc.add(el('div', 'fruits'), table);
     let quiz;
     const nodes = all.map(x => { const n = sc.add(button('fruit', wordArt(x), x), row); handOver(n, site, () => !Pause.n && !quiz.over && !quiz.asleep, () => quiz.attempt(x, n)); return n; }), pair = [a, b].map(x => nodes[all.indexOf(x)]);
@@ -173,8 +173,9 @@ Scenes['hugs-3'] = sc => starGame(sc, 'hugs-3', {
 
 /* ---------- room: with the torch ---------- */
 // The dark lies over everything; what is found stays bright.
-async function findInTheDark(sc, ask, light, o) {
-  const found = await chooseOne(sc, async (quiz, target) => { light.shineOn(target.parentNode); await ask(quiz, target); }, { place: 'field gloom', item: 'spot', ...o });
+// The torch starts on one of the things; the very first time on the right one, where the hand points.
+async function findInTheDark(sc, ask, light, i, o) {
+  const found = await chooseOne(sc, async (quiz, target) => { light.shineOn(i ? pick([...target.parentNode.children]) : target); await ask(quiz, target); }, { place: 'field gloom', item: 'spot', ...o });
   found.target.classList.add('lit', 'out'); Confetti.burst(18); Sfx.sparkle();
   hop(found.target, 10);
   return found;
@@ -186,7 +187,7 @@ Scenes['room-2'] = sc => {
     back: SCENERY.room(), pool: IN_THE_DARK, prize: x => x, intro: ["It's dark!", "Let's use the light!"],
     setup: () => { light = torch(sc); light.dark.classList.add('dusk'); },             // not so dark that red looks like blue
     async round(text, { ask, i }) {
-      const order = `Find the ${text}!`, { box, target } = await findInTheDark(sc, ask, light, { all: twins(everyPair(COLORS, ['cup', 'chair', 'bed', 'hat', 'shoes', 'ball', 'bag']), text, [2, 3, 3, 4, 4][i]), right: text, art: wordArt, lines: [order] });
+      const order = `Find the ${text}!`, { box, target } = await findInTheDark(sc, ask, light, i, { all: twins(everyPair(COLORS, ['cup', 'chair', 'bed', 'hat', 'shoes', 'ball', 'bag']), text, [2, 3, 3, 4, 4][i]), right: text, art: wordArt, lines: [order] });
       await sc.lines([`${cap(text)}!`, 'Great job!']);
       return { star: target, say: text, clear: () => fadeAway(sc, box) };
     },
@@ -206,7 +207,7 @@ Scenes['room-3'] = sc => {
       const name = (x, p, y) => `${x} ${p} ${y}`, c = pick(['cat', 'dog', 'rabbit', 'bear'].filter(x => x !== a)), order = `Find the ${a} ${where} the ${b}!`;
       const near = b === 'table' ? name(a, where === 'on' ? 'under' : 'on', b) : name(a, 'under', 'table');
       const all = among(name(a, where, b), [near, ...shuffle([name(c, where, b), name(a, 'on', pick(['bed', 'chair', 'table'].filter(x => x !== b)))])], [2, 3, 3, 4, 4][i]);
-      const { box, target } = await findInTheDark(sc, ask, light, { all, right: name(a, where, b), art: x => placeArt(...x.split(' ')), lines: [order] });
+      const { box, target } = await findInTheDark(sc, ask, light, i, { all, right: name(a, where, b), art: x => placeArt(...x.split(' ')), lines: [order] });
       Sfx.word(a);
       await sc.lines([`I see the ${a}!`, 'Great job!']);
       return { star: target, say: a, clear: () => fadeAway(sc, box) };

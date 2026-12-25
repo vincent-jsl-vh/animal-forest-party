@@ -99,7 +99,7 @@ const Voice = {
     return a === 'uk' ? 'uk' : 'us';
   },
 
-  // Must match slug(text) in tools/voices.py and tools/voices-gemini.py identically.
+  // Must match slug(text) in tools/voices-gemini.py identically.
   slug(text) {
     const s = String(text);
     return s.toLowerCase().replace(/'/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') + (s.endsWith('!') ? '!' : '');

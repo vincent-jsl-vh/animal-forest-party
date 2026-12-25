@@ -111,13 +111,7 @@ async function feedFriend(sc, ask, { who, food, guests, foods, line, thanks = ['
   const eaters = guests.map(a => { const b = sc.add(button('eater', eaterArt(a), a), bench); b.onclick = () => quiz.attempt(a, b); return b; });
   const plates = foods.map(f => {
     const b = sc.add(button('fruit', wordArt(f), f), row);
-    handOver(b, bench, () => !Pause.n && !quiz.over && !quiz.asleep, () => {
-      // Dropped next to somebody: that says who and what at once.
-      const at = b.getBoundingClientRect(), x = at.left + at.width / 2, far = n => { const r = n.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - x); };
-      const dropped = !!b.style.translate, near = far(eaters[0]) < far(eaters[1]) ? 0 : 1, known = f === food && !quiz.open.has(f);
-      if (!known && !quiz.attempt(f, b)) return;
-      if (dropped && !quiz.over) quiz.attempt(guests[near], eaters[near]);
-    });
+    carry(b, f, bench, () => quiz, () => { const far = eaters.map(n => Math.abs(middle(n)[0] - middle(b)[0])), k = far[0] < far[1] ? 0 : 1; return [guests[k], eaters[k]]; });
     return b;
   });
   const eater = eaters[guests.indexOf(who)], plate = plates[foods.indexOf(food)];

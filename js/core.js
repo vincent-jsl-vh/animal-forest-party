@@ -162,6 +162,7 @@ class Quiz {
   // `target` may be several nodes (two ears); `wrongLine` says what was touched instead.
   constructor(sc, { word, lines, again, target, onGlow, wrongLine }) {
     Object.assign(this, { sc, word, lines, again, targets: [].concat(target), onGlow, wrongLine, wrong: 0, idle: 0, over: false, timer: 0 });
+    this.given = new Set();                      // what was right already, when a question asks for more than one thing
     sc.quiz = this;
     this.result = new Promise(r => { this.resolve = r; });
     sc.resume = () => { if (!this.over) this.repeat(); };
@@ -200,7 +201,7 @@ class Quiz {
   }
   attempt(word, node) {
     if (this.over || Pause.n) return false;
-    if (this.asleep) { hop(node, 5); return false; }
+    if (this.asleep || this.given.has(word)) { hop(node, 5); return false; }      // the other eye, or the same one again
     this.sc.hush();
     if (word === this.word) {
       this.over = true; clearTimeout(this.timer);
@@ -213,7 +214,7 @@ class Quiz {
     this.wrong++; this.idle = 0;
     Sfx.soft(); wiggle(node);
     if (this.wrong >= 2) this.glow();
-    const extra = this.wrongLine ? [this.wrongLine(word)] : [];
+    const extra = this.wrongLine ? [this.wrongLine(word)].filter(Boolean) : [];
     setTimeout(() => this.sc.alive && this.repeat(extra), 420);
     return false;
   }
@@ -267,7 +268,7 @@ function dragRow(sc, { row, words, art, zone, quiz, onHold = () => {}, onWrong =
       if (!dragging) { quiz().nudgeLater(); return; }        // a tap: it stays picked up
       const f = b.getBoundingClientRect(), a = zone.getBoundingClientRect();
       const dx = f.left + f.width / 2 - a.left - a.width / 2, dy = f.top + f.height / 2 - a.top - a.height * 0.45;
-      if (Math.hypot(dx / (a.width * 0.72), dy / (a.height * 0.58)) < 1) give(b);
+      if (e.type === 'pointerup' && Math.hypot(dx / (a.width * 0.72), dy / (a.height * 0.58)) < 1) give(b);
       else { home(b); quiz().nudgeLater(); }                 // dropped half way: still picked up, one tap finishes it
     };
     b.addEventListener('pointerup', drop);

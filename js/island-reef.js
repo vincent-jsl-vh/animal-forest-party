@@ -12,7 +12,7 @@ async function diveTo(sc, sub, target) {
   const beside = a.right + s.width * 0.95 < r.right;
   const x = beside ? a.right - s.width * 0.05 : Math.min(a.left, r.right - s.width), y = beside ? a.top + a.height * 0.2 : a.bottom - s.height * 0.05;
   sub.style.translate = `${x - s.left}px ${Math.min(y, r.bottom - s.height) - s.top}px`;
-  Sfx.whoosh(); [0, 1, 2, 3].forEach(i => setTimeout(() => sc.alive && Sfx.bubble(i), 200 + i * 230));
+  Sfx.whoosh(); [0, 1, 2, 3].forEach(i => setTimeout(() => sc.alive && !Pause.n && Sfx.bubble(i), 200 + i * 230));
   await sc.wait(1200);
 }
 

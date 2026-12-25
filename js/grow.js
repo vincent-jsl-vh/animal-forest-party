@@ -219,6 +219,7 @@ class StepQuiz extends Quiz {
       if (right) this.onPart(word, node);
       return right;
     }
+    this.given.add(word);
     this.sc.hush();
     Store.count(word, 'right', ...(this.wrong || this.idle >= 2 ? [] : ['first']));
     node.classList.remove('glow');
@@ -248,7 +249,18 @@ async function chooseOne(sc, ask, { place, item, all, right, art, lines, again =
   box.classList.add('chosen'); target.classList.add('picked');
   return { box, nodes, target };
 }
+// Drag `b` to somebody or something: that says both words of the question at once. A tap says only the first.
+// `there(b)` is what lies under it: [word, node], or nothing.
+function carry(b, word, zone, quiz, there) {
+  handOver(b, zone, () => !Pause.n && !quiz().over && !quiz().asleep, () => {
+    const q = quiz(), [x, y] = b.style.translate.split(' ').map(parseFloat), place = Math.hypot(x, y) > b.offsetWidth * 0.4 ? there(b) : null;      // less is a tap with a shaky finger
+    if (!(place && q.given.has(word)) && !q.attempt(word, b)) return;
+    if (place && !q.over) q.attempt(...place);
+  });
+}
+const middle = n => { const r = n.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+const apart = (a, b) => { const [x, y] = middle(a), [X, Y] = middle(b); return Math.hypot(x - X, y - Y); };
 // What was touched instead: only single words are named, for the rest the sentence comes once more.
-const nameIt = w => (KIND[w] ? `${cap(w)}!` : () => {});
+const nameIt = w => (KIND[w] ? `${cap(w)}!` : '');
 // The right one first, then up to `n` in all of the others, all of them different; mixed.
 const among = (right, others, n) => shuffle([right, ...new Set(others.filter(x => x !== right))].slice(0, n));

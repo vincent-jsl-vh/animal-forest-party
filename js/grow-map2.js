@@ -63,7 +63,7 @@ function suds(sc, bath) {
   Array.from({ length: 11 }, (_, i) => {
     const f = sc.add(el('div', 'foam', pic('foam')), bath);
     f.style.left = `${t.left - r.left + t.width * (0.12 + 0.76 * ((i * 7) % 11) / 10)}px`; f.style.top = `${t.top - r.top - t.height * (0.05 + 0.32 * ((i * 5) % 7) / 6)}px`;
-    setTimeout(() => sc.alive && Sfx.bubble(i % 6), i * 130);
+    setTimeout(() => sc.alive && !Pause.n && Sfx.bubble(i % 6), i * 130);
     animate(f, [{ scale: '.2', opacity: 0 }, { scale: '1', opacity: 1, offset: 0.3 }, { scale: '1.15', opacity: 0 }], 1500, { delay: i * 130, easing: 'ease-out', fill: 'backwards' }).then(() => f.remove());
   });
 }
@@ -136,14 +136,21 @@ Scenes['hill-3'] = sc => {
     $$(`.on-${part}`, bear.bear).forEach(n => n.remove());
     // On the face the paint goes under eyes and mouth.
     const [where, how] = part === 'hands' ? [$('svg', bear.bear), 'beforeend'] : [$('image', bear.head), 'afterend'];
-    where.insertAdjacentHTML(how, HOT[part].map(([x, y, w, h]) => image(`dab-${c}`, w * 1.3, h * 1.3, `dab on-${part}`, x - w * 0.65, y - h * 0.65)).join(''));
+    const up = part === 'mouth' ? 14 : 0;      // the lips are above the middle of the touch area
+    where.insertAdjacentHTML(how, HOT[part].map(([x, y, w, h]) => image(`dab-${c}`, w * 1.3, h * 1.3, `dab on-${part}`, x - w * 0.65, y - up - h * 0.65)).join(''));
+  };
+  // The part of the bear under a paint pot. Small fingers: close to the right one is good enough.
+  const under = (pot, wanted) => {
+    const size = bear.bear.getBoundingClientRect().width, far = w => Math.min(...bear.spots[w].map(n => apart(pot, n))) / size;
+    const near = BODY.reduce((a, w) => (far(w) < far(a) ? w : a)), w = far(wanted) < far(near) + 0.06 ? wanted : near;
+    return far(w) < 0.24 && [w, bear.head];
   };
   return starGame(sc, 'hill-3', {
     back: SCENERY.hill(), pool: FACE_PAINT, plan: () => oneOfEach(FACE_PAINT), prize: x => x, intro: ["Let's paint my face!"],
     setup: run => { bear = touchBear(sc, (w, node) => quiz && quiz.attempt(w, node)); run.list.slice(0, run.i).forEach(put); },
     async round(text, { ask, i }) {
       const [color, part] = partsOf(text), pots = sc.add(el('div', 'pots')), order = `Paint my ${part} ${color}!`;
-      const nodes = among(color, shuffle(COLORS), [2, 3, 3, 4, 4][i]).map(c => { const b = sc.add(button('pot', paintPot(c), c), pots); b.onclick = () => quiz.attempt(c, b); return b; });
+      const nodes = among(color, shuffle(COLORS), [2, 3, 3, 4, 4][i]).map(c => { const b = sc.add(button('pot', paintPot(c), c), pots); carry(b, c, sc.root, () => quiz, () => under(b, part)); return b; });
       const pot = nodes.find(b => b.getAttribute('aria-label') === color);
       quiz = new PairQuiz(sc, {
         pair: [color, part], nodes: [pot, bear.spots[part]], wrongLine: w => (kindOf(w) === 'color' ? `${cap(w)}!` : partLine(w)), lines: [order], again: [order],
@@ -205,8 +212,9 @@ Scenes['town-3'] = sc => starGame(sc, 'town-3', {
     const word = partsOf(ride)[1], lanes = sc.add(el('div', 'lanes waiting-two'), sc.root), all = otherRides(ride, i ? 3 : 2), line = `The ${who} wants the ${ride}.`;
     const guests = shuffle([who, pick(ANIMALS.filter(a => a !== who))]);
     let quiz;
-    const friends = guests.map((a, k) => { const b = sc.add(button(`guest at-${k ? 'right' : 'left'}`, ANIMAL_ART[a](), a), lanes); b.onclick = () => quiz.attempt(a, b); return b; });
+    const friends = guests.map((a, k) => { const b = sc.add(button(`guest at-${k ? 'right' : 'left'}`, ANIMAL_ART[a](), a), lanes); carry(b, a, sc.root, () => quiz, () => seatFor(b)); return b; });
     const nodes = parking(lanes, all, (x, b) => quiz.attempt(x, b)), target = nodes[all.indexOf(ride)], friend = friends[guests.indexOf(who)];
+    const seatFor = b => { const n = nodes.reduce((p, x) => (apart(b, x) < apart(b, p) ? x : p)); const [x, y] = middle(b), [X, Y] = middle(n), r = n.getBoundingClientRect(); return Math.abs(x - X) < r.width * 0.6 && Math.abs(y - Y) < r.height * 0.65 && [all[nodes.indexOf(n)], n]; };
     quiz = new PairQuiz(sc, {
       pair: [who, ride], nodes: [friend, target], wrongLine: nameIt, lines: [line], again: [line],
       onPart: (w, node) => { node.classList.add('picked'); hop(node, 8); if (w === who) Sfx.animal(who); if (!quiz.over) sc.say(`${cap(w)}!`); },
@@ -236,7 +244,7 @@ Scenes['beach-2'] = sc => starGame(sc, 'beach-2', {
 
 // "First jump, then run!" The order counts.
 Scenes['beach-3'] = sc => starGame(sc, 'beach-3', {
-  back: SCENERY.beach(), pool: FIRST_THEN, prize: x => x[0], intro: ["Let's play on the beach!"],
+  back: SCENERY.beach(), pool: FIRST_THEN, prize: x => x[1], intro: ["Let's play on the beach!"],
   async round([a, b], { ask, i }) {
     const all = among(a, [b, ...shuffle(ACTIONS)], [2, 3, 3, 4, 4][i]), actors = shuffle(ANIMALS), sand = sc.add(el('div', `sand n${all.length}`)), order = `First ${a}, then ${b}!`;
     let quiz, k = 0;
@@ -255,13 +263,15 @@ Scenes['beach-3'] = sc => starGame(sc, 'beach-3', {
 });
 
 /* ---------- snow: dress up ---------- */
+// The clothes are cut for somebody who sits facing us, so not for the duck.
+const SITTING = ['bear', 'cat', 'dog', 'rabbit', 'pig', 'cow'];
 // "Put on the blue hat!" Five things, and a friend is dressed from top to toe.
 Scenes['snow-2'] = sc => {
   let table, friend, dress;
   return starGame(sc, 'snow-2', {
     back: SCENERY.snow(), pool: OUTFIT, plan: () => oneOfEach(OUTFIT), prize: x => x, intro: ["Brr! It's snowing.", "I'm cold! Help me, please!"],
     setup: run => {
-      run.who = run.who || pick(['cat', 'dog', 'rabbit', 'pig', 'cow']);
+      run.who = run.who || pick(SITTING.filter(a => a !== 'bear'));
       table = sc.add(el('div', 'table')); friend = sc.add(button('eater dresser', '<span class="body"></span>', run.who), table);
       dress = n => { $('.body', friend).innerHTML = ANIMAL_ART[run.who](run.list.slice(0, n).map(wearing)); friend.classList.toggle('cold', n < 3); };
       dress(run.i);
@@ -291,7 +301,7 @@ Scenes['snow-2'] = sc => {
 // "Who has the red hat and the blue scarf?" The same friend three or four times, dressed differently.
 Scenes['snow-3'] = sc => starGame(sc, 'snow-3', {
   back: SCENERY.snow(), pool: LOOKS, prize: x => x[0], intro: ['Look! So many friends!'],
-  setup: run => { if (!run.who) run.who = shuffle(ANIMALS); },
+  setup: run => { if (!run.who || run.who.includes('duck')) run.who = shuffle(SITTING); },
   async round(look, { ask, i, run }) {
     const other = text => { const [c, w] = partsOf(text); return `${pick(COLORS.filter(x => x !== c))} ${w}`; }, name = l => l.join(', '), [a, b] = look, line = `Who has the ${a} and the ${b}?`;
     const all = among(name(look), shuffle([[other(a), b], [a, other(b)], [other(a), other(b)]]).map(name), [2, 3, 3, 4, 4][i]);

@@ -2,6 +2,7 @@
 // Every English sentence the game can say, read out of js/*.js.   node tools/voice-lines.js  prints a JSON list.
 // Plain strings are found by themselves. A pattern such as `Where is the ${word}?` needs a row in FILL below;
 // a pattern without a row stops the tool, so new game text cannot stay without a recording unnoticed.
+// Patterns that put two free words together have thousands of sentences: they are in SPOKEN_LIVE and stay with the browser voice.
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const JS = path.join(__dirname, '..', 'js');
 
@@ -15,12 +16,17 @@ const G = vm.runInContext(`({ GROUPS, ALL_WORDS, LETTERS, ABC, ANIMALS, COLORS, 
   HERDS, BALLOONS, DISHES, WISHES, COLOR_PAIRS, NUMBER_PAIRS, PLANKS, TREATS, DANCERS, SAY_ALOUD, GUESTS, FRIENDS,
   partsOf, plural, callOf, ING, DOING, BATHS, WASH_BOTH, TOUCH_BOTH, FACE_PAINT, TRAFFIC, TRIPS, BUSY, FIRST_THEN, OUTFIT, LOOKS,
   PHOTO_BOTH, PHOTO_WITH, FOOD_FOR, RECIPES, PLAYTHINGS, TIDY_BOTH, AT_HOME, FAMILY_FUN, IN_THE_SKY, SKY_MIX,
-  HARVEST, VEGGIES_FOR, SHOALS, ON_TOP, PANES, BLOCKS, MOODS, TWO_MOODS, IN_THE_DARK, HIDDEN })`, box);
+  HARVEST, VEGGIES_FOR, SHOALS, ON_TOP, PANES, BLOCKS, MOODS, TWO_MOODS, IN_THE_DARK, HIDDEN,
+  kindOf, OBEY, HEROES, STORY_PLACES, SURPRISES, TALE_ENDS })`, box);
 const { cap } = G, from = id => G.GROUPS.filter(g => g.from === id).flatMap(g => g.words), called = Object.values(G.CALL), players = Object.keys(G.BAND);
 const spoken = [...G.ALL_WORDS, ...G.LETTERS, ...G.DECOR, ...G.FRIENDS];
 const each = (list, f) => list.map(f);
 
 const PARTS = new Set(from('hill'));
+// The little theatre: what can be in the present, and the end of the story as long as the hero is alone.
+const places = Object.values(G.STORY_PLACES), presents = Object.entries(G.SURPRISES).filter(([kind]) => kind !== 'feeling').flatMap(([, v]) => v.words);
+const named = presents.map(w => (G.kindOf(w) === 'sky' ? cap(w) : cap(G.withArticle(w)))), ending = act => each(G.HEROES, h => G.TALE_ENDS[act]({ hero: h, friend: '', both: `The ${h}` }));
+const s1 = "${s.friend ? '' : 's'}";
 const FILL = {
   '${cap(w)}!': each(spoken, w => `${cap(w)}!`), '${cap(w)}.': each([...G.ALL_WORDS, ...G.LETTERS], w => `${cap(w)}.`),
   '${letter}!': [], '${k}!': [], '${k}.': [], '${cap(word)}!': [], '${cap(word)}.': [], '${cap(id)}!': [], '${cap(a)}!': [], '${cap(a)}.': [],
@@ -68,6 +74,14 @@ const FILL = {
   'Find the ${a} on the ${b}!': each(G.ON_TOP, ([a, b]) => `Find the ${a} on the ${b}!`), 'Put the ${text} on the castle!': each(G.PANES, t => `Put the ${t} on the castle!`), 'A ${w} window!': [], 'Put the ${a} on the ${b}!': each(G.BLOCKS, ([a, b]) => `Put the ${a} on the ${b}!`),
   'The ${a} is ${f}, and the ${b} is ${g}.': each(G.TWO_MOODS, ([x, y]) => `The ${x.split(' ')[1]} is ${x.split(' ')[0]}, and the ${y.split(' ')[1]} is ${y.split(' ')[0]}.`),
   'Find the ${a} ${where} the ${b}!': each(G.HIDDEN, ([a, p, b]) => `Find the ${a} ${p} the ${b}!`), 'I see the ${a}!': each(G.HIDDEN, x => `I see the ${x[0]}!`),
+  '${cap(last)}!': [],
+  // little theatre
+  'Look! I can ${w}!': each(G.ACTIONS, w => `Look! I can ${w}!`), 'I like my ${w}!': [], "I'm ${w}!": each(from('hugs'), w => `I'm ${w}!`), 'Hello, ${w}!': each(G.HEROES, w => `Hello, ${w}!`), 'Go, ${w}, go!': [],
+  '${cap(word)}! Okay!': each(G.ALL_WORDS.filter(w => G.OBEY[G.kindOf(w)]), w => `${cap(w)}! Okay!`),
+  'The ${s.hero}!': each(G.HEROES, h => `The ${h}!`), 'The ${s.hero}.': each(G.HEROES, h => `The ${h}.`), 'Good night, ${s.hero}!': ending('sleep'), 'Where does the ${s.hero} go?': each(G.HEROES, h => `Where does the ${h} go?`),
+  'To ${STORY_PLACES[s.place]}!': each(places, p => `To ${p}!`), '${cap(STORY_PLACES[s.place])}.': each(places, p => `${cap(p)}.`), 'Oh no! The ${s.hero} is ${w}.': G.HEROES.flatMap(h => ['sad', 'scared'].map(w => `Oh no! The ${h} is ${w}.`)),
+  '${cap(withArticle(thing))}!': each(named, t => `${t}!`), '${cap(withArticle(thing))}.': each(named, t => `${t}.`), '${cap(thing)}.': [], '${cap(act)}!': [],
+  ['${s.both} dance' + s1 + ' and dance' + s1 + '!']: ending('dance'), ['${s.both} jump' + s1 + ' up and down!']: ending('jump'), ['${s.both} run' + s1 + ' home!']: ending('run'), ['${s.both} eat' + s1 + ' an apple!']: ending('eat'),
   // letters
   "Let's draw ${k}!": each(G.LETTERS, k => `Let's draw ${k}!`), '${k}! Good job!': each(G.LETTERS, k => `${k}! Good job!`), 'Pop the ${k}!': each(G.LETTERS, k => `Pop the ${k}!`),
   '${k}. ${cap(word)}!': each(G.LETTERS, k => `${k}. ${cap(G.ABC[k])}!`), "That's ${x}.": each(G.LETTERS, k => `That's ${k}.`),
@@ -88,6 +102,8 @@ const FILL = {
   "${p.letters.join('! ')}!": each(G.STOPS, s => `${s.letters.join('! ')}!`),
 };
 
+const SPOKEN_LIVE = new Set(['${pairName(text)}!', '${cap(text)}, please!', 'The ${s.hero} and the ${w} are friends!', 'The ${s.hero} likes the ${w}!', 'One day, the ${s.hero} goes to ${STORY_PLACES[s.place]}.']);
+
 const out = new Set(), unknown = new Set();
 const source = f => fs.readFileSync(path.join(JS, f), 'utf8').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
 for (const f of order) {
@@ -101,7 +117,7 @@ for (const f of order) {
   for (const m of s.matchAll(/`((?:[^`\\\n$]|\$\{(?:[^{}`]|`[^`]*`)*\})*[.!?])`/g)) {
     const t = m[1];
     if (!t.includes('${') || /[<>=:;/#]|--|px/.test(t.replace(/\$\{(?:[^{}`]|`[^`]*`)*\}/g, '').replace('Say:', 'Say'))) continue;
-    if (FILL[t]) FILL[t].forEach(x => out.add(x)); else unknown.add(`${f}: ${t}`);
+    if (FILL[t]) FILL[t].forEach(x => out.add(x)); else if (!SPOKEN_LIVE.has(t)) unknown.add(`${f}: ${t}`);
   }
 }
 for (const w of G.ALL_WORDS) { out.add(G.introOf(w)); out.add(G.thatIs(w)); }

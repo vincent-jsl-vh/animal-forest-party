@@ -17,7 +17,6 @@ const callOf = w => (w === 'baby' ? 'The baby' : CALL[w]);
 const ING = Object.fromEntries(Object.entries(DOING).map(([ing, w]) => [w, ing]));
 
 /* ---------- zoo: photos ---------- */
-const BEASTS = [...ZOO, ...FARM];
 // "Take a photo of the lion and the zebra!"
 Scenes['zoo-2'] = sc => starGame(sc, 'zoo-2', {
   back: SCENERY.zoo(), pool: PHOTO_BOTH, prize: x => x[0], intro: ['Welcome to the zoo!', "Let's take some photos!"],
@@ -66,7 +65,7 @@ Scenes['kitchen-2'] = sc => starGame(sc, 'kitchen-2', {
 Scenes['kitchen-3'] = sc => {
   let chef, bowl, counter;
   return starGame(sc, 'kitchen-3', {
-    back: SCENERY.kitchen(), pool: RECIPES, prize: x => x[0], intro: ["I'm hungry!", "Let's cook!"],
+    back: SCENERY.kitchen(), pool: RECIPES, prize: x => x[1], intro: ["I'm hungry!", "Let's cook!"],
     setup: () => {
       chef = sc.add(el('div', 'chef', ANIMAL_ART.bear()));
       counter = sc.add(el('div', 'counter', pic('counter')), sc.root);
@@ -88,7 +87,7 @@ Scenes['kitchen-3'] = sc => {
       await Promise.all(going);
       shelf.classList.add('gone'); chef.classList.add('is-happy');
       const stirring = animate(bowl, [0, -6, 6, -6, 6, -6, 6, 0].map(r => ({ rotate: `${r}deg` })), 1700, { easing: 'ease-in-out' });
-      [0, 1, 2, 3].forEach(k => setTimeout(() => sc.alive && Sfx.bubble(k), k * 380));
+      [0, 1, 2, 3].forEach(k => setTimeout(() => sc.alive && !Pause.n && Sfx.bubble(k), k * 380));
       await sc.lines(['Stir, stir, stir!']);
       await sc.guard(stirring);
       const meal = sc.add(el('div', 'meal', wordArt(['cake', 'ice cream', 'bread'][i % 3])), sc.root);
@@ -142,17 +141,17 @@ Scenes['toys-3'] = sc => {
     setup: run => { table = sc.add(el('div', 'table')); box = toyShelf(sc, table, run, r => r.list.slice(0, r.i).flat()); },
     async round([a, b], { ask, i, run }) {
       const swap = x => { const [c, w] = partsOf(x); return `${pick(COLORS.filter(y => y !== c))} ${w}`; }, all = among(a, [b, ...shuffle([swap(a), swap(b)])], [3, 3, 4, 4, 4][i]), row = sc.add(el('div', 'fruits'), table), order = `Put the ${a} and the ${b} in the box!`, going = [];
-      let quiz;
+      let quiz, last;
       const nodes = all.map(x => { const n = sc.add(button('fruit', wordArt(x), x), row); handOver(n, box, () => !Pause.n && !quiz.over && !quiz.asleep, () => quiz.attempt(x, n)); return n; });
       quiz = new PairQuiz(sc, {
         pair: [a, b], nodes: [a, b].map(x => nodes[all.indexOf(x)]), wrongLine: null, lines: [order], again: [order],
-        onPart: (x, node) => { going.push(fly(sc, wordArt(x), node, $('.kept', box), { ms: 620 }).then(() => { Sfx.clunk(); hop(box, 4); })); node.style.visibility = 'hidden'; if (!quiz.over) sc.say(`${cap(x)}!`); },
+        onPart: (x, node) => { last = x; going.push(fly(sc, wordArt(x), node, $('.kept', box), { ms: 620 }).then(() => { Sfx.clunk(); hop(box, 4); })); node.style.visibility = 'hidden'; if (!quiz.over) sc.say(`${cap(x)}!`); },
       });
       await ask(quiz, nodes[all.indexOf(a)], box);
       row.classList.add('gone');
       await Promise.all(going);
       keepIn(box, run.list.slice(0, i + 1).flat()); Confetti.burst(20); Sfx.good();
-      await sc.lines([`${cap(b)}!`, 'Great job!']);
+      await sc.lines([`${cap(last)}!`, 'Great job!']);
       return { star: box, say: a, clear: () => row.remove() };
     },
     outro: () => sc.lines(['All clean!']),

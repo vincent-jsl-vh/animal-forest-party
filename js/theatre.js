@@ -89,7 +89,7 @@ function handOver(b, zone, ready, give) {
     if (!dragging) { if (e.type === 'pointerup' && ready()) give(b); return; }
     const from = b.style.translate, f = b.getBoundingClientRect(), z = zone.getBoundingClientRect();
     const near = Math.abs(f.left + f.width / 2 - z.left - z.width / 2) < z.width * 0.6 && Math.abs(f.top + f.height / 2 - z.top - z.height / 2) < z.height * 0.75;
-    if (near && ready()) give(b);
+    if (near && e.type === 'pointerup' && ready()) give(b);
     if (b.style.visibility === 'hidden') { b.style.translate = ''; return; }
     b.style.translate = '';
     animate(b, [{ translate: from }, { translate: '0 0' }], 420);

@@ -59,10 +59,19 @@ function moodArt(f, mood) {
 // `worn` is a list of clothes; only the bear has them.
 // Clothes to put on: "hat", or "hat-blue" for one in another colour.
 const WEAR_ORDER = ['coat', 'shoes', 'bag', 'scarf', 'mailbag'];
-const worn1 = c => image(`wear-${c}`, 345, 445, `worn worn-${c.split('-')[0]}`, 0, -40);
-// Party hats, nightcaps and the postman's cap fit every animal: [middle, top] of its head, in the 345 x 405 picture.
+const worn1 = (c, x = 0, y = 0) => image(`wear-${c}`, 345, 445, `worn worn-${c.split('-')[0]}`, x, y - 40);
+// The shoes are drawn for feet as far apart as the bear's. Cat, dog and rabbit have theirs in the middle, so each shoe
+// is put there by itself: [size, where the left heel ends, where the right heel begins].
+const FEET = { cat: [0.86, 160, 161], dog: [0.86, 160, 161], rabbit: [0.9, 161, 163] };
+function shoesOn(id, c) {
+  if (!FEET[id]) return worn1(c);
+  const [k, left, right] = FEET[id], one = (from, x) => `<svg x="${x}" y="${401 - 61 * k}" width="${118 * k}" height="${66 * k}" viewBox="${from} 340 118 66">${image(`wear-${c}`, 345, 445, '', 0, -40)}</svg>`;
+  return `<g class="worn worn-shoes">${one(8, left - 114 * k)}${one(221, right - 4 * k)}</g>`;
+}
+// Hats and caps fit every animal: [middle, top] of its head, in the 345 x 405 picture. The woolly hat is drawn for the bear.
 const HEAD_TOP = { bear: [160, 66], cat: [160, 74], dog: [160, 72], rabbit: [160, 104], duck: [124, 74], pig: [160, 66], cow: [160, 60], sheep: [160, 66], horse: [160, 60], hen: [124, 62], lion: [160, 46], monkey: [160, 58], elephant: [160, 62], panda: [160, 66], zebra: [158, 62] };
 const TOPS = { partyhat: [92, 110, 22], nightcap: [168, 146, 44], postcap: [142, 98, 34] };     // width, height, how deep it sits
+const hatOn = (id, hat) => worn1(hat, HEAD_TOP[id][0] - HEAD_TOP.bear[0], HEAD_TOP[id][1] - HEAD_TOP.bear[1]);
 const onTop = (id, c) => { const [x, y] = HEAD_TOP[id], [w, h, deep] = TOPS[c]; return image(c, w, h, 'cap', x - w * (c === 'nightcap' ? 0.44 : 0.5), y - h + deep); };
 // `kin` dresses the bear as a member of its family; the baby is the same bear, smaller.
 function creature(id, worn = [], kin = '', mood = '') {
@@ -77,8 +86,8 @@ function creature(id, worn = [], kin = '', mood = '') {
     mouth = `<g class="m-smile">${line(f.smile, INK, 3.8)}${f.tongue ? shape(f.tongue, '#dd736a') : ''}</g>
       <g class="m-open">${shape(`M${x - w} ${y}q${w} 7 ${2 * w} 0 0 ${w * 1.5}-${w} ${w * 1.5}t-${w}-${w * 1.5}z`, '#87362a')}${oval(x, y + w * 1.05, w * 0.55, w * 0.32, '#dd7d70')}</g>`;
   }
-  const art = svg(345, 405, `${image(`${id}-body`, 345, 405)}${id === 'bear' ? image('bear-arm', 345, 405, 'arm') + image('bear-armup', 345, 405, 'armup') : ''}${WEAR_ORDER.map(isOn).filter(Boolean).map(worn1).join('')}${kinArt('body')}
-    <g class="head">${image(`${id}-head`, 345, 405)}${hat ? worn1(hat) : ''}${kinArt('head')}${Object.keys(TOPS).filter(c => worn.includes(c)).map(c => onTop(id, c)).join('')}<g transform="translate(-20 10)">
+  const art = svg(345, 405, `${image(`${id}-body`, 345, 405)}${id === 'bear' ? image('bear-arm', 345, 405, 'arm') + image('bear-armup', 345, 405, 'armup') : ''}${WEAR_ORDER.map(isOn).filter(Boolean).map(c => (c.startsWith('shoes') ? shoesOn(id, c) : worn1(c))).join('')}${kinArt('body')}
+    <g class="head">${image(`${id}-head`, 345, 405)}${hat ? hatOn(id, hat) : ''}${kinArt('head')}${Object.keys(TOPS).filter(c => worn.includes(c)).map(c => onTop(id, c)).join('')}<g transform="translate(-20 10)">
       <g class="e-open">${f.at.map(([x, y]) => f.eye(x, y)).join('')}${f.lids ? line(f.lids, INK, 3.4) : ''}</g>
       <g class="e-happy">${arcs(true)}</g><g class="e-sleep">${arcs(false)}</g>${mouth}${mood ? moodArt(f, mood) : ''}</g></g>`, `creature c-${id}`);
   return kin === 'baby' ? art.replace('0 0 345 405', '-62 -133 469 551') : art;

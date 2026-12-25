@@ -46,6 +46,7 @@ class PairQuiz extends Quiz {
     const done = [].concat(this.open.get(word));
     this.open.delete(word);
     if (this.open.size) {
+      this.given.add(word);
       this.sc.hush();
       Store.count(word, 'right', ...(this.wrong || this.idle >= 2 ? [] : ['first']));
       done.forEach(n => n.classList.remove('glow'));
