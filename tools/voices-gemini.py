@@ -11,7 +11,7 @@ Usage examples:
 
 Features:
 - Exact slug(text) and TONES parity with tools/voices.py (and js/audio.js Voice.file).
-- Automatic fallback extraction when tools/voice-lines.js fails due to concurrent external WIP files (theatre.js / play-*.js).
+- Sentences come from `node tools/voice-lines.js --recorded`; a sentence pattern missing there stops the bake.
 - Supports Gemini 3.8 TTS (speechMetadata.style + <long pause> + RIFF WAV unwrap),
   Gemini 3.1 TTS (inline style prompt + [long pause] + raw PCM), and Gemini 2.5 TTS.
 - Duration-aware Viterbi DP silence splitter with strict post-split validation and automatic
@@ -131,93 +131,9 @@ def is_single_clause(text: str) -> bool:
     return not bool(re.search(r"[.!?;:]", text[:-1]))
 
 
-def extract_theatre_linear_lines() -> list[str]:
-    """Extract fixed literals + 1-variable (linear) spoken templates from Bear's Little Theatre
-    (theatre.js, play-mix.js, play-boss.js, play-story.js) in memory without modifying tools/voice-lines.js.
-    Excludes combinatorial 2-variable cross-products (which fall back cleanly to browser TTS).
-    """
-    theatre_files = ["theatre.js", "play-mix.js", "play-boss.js", "play-story.js"]
-    if not all((ROOT / "js" / f).is_file() for f in theatre_files):
-        return []
-    node_code = r"""
-const fs = require('fs'), path = require('path'), vm = require('vm');
-const ROOT = process.cwd(), JS = path.join(ROOT, 'js');
-const any = new Proxy(function () {}, {
-  get: (t, k) => (k === Symbol.toPrimitive ? () => '' : any),
-  apply: () => any, construct: () => any, set: () => true
-});
-const box = vm.createContext({
-  window: any, document: any, location: { protocol: 'http:' },
-  navigator: { userAgent: '', platform: '' }, localStorage: any,
-  console, setTimeout, clearTimeout, setInterval: () => 0, clearInterval() {},
-  addEventListener() {}, matchMedia: () => any, Image: any, Audio: any
-});
-const order = [...fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')
-  .matchAll(/src="js\/([\w-]+\.js)"/g)].map(m => m[1]).filter(f => f !== 'main.js');
-for (const f of order) vm.runInContext(fs.readFileSync(path.join(JS, f), 'utf8'), box, { filename: f });
-const G = vm.runInContext(`({
-  ALL_WORDS, COLORS, NUMBERS, ACTIONS, VEHICLES, FEELINGS, CLOTHES,
-  cap, withArticle, kindOf, OBEY, STORY_PLACES, HEROES, SURPRISES, TALE_ENDS
-})`, box);
-const source = f => fs.readFileSync(path.join(JS, f), 'utf8')
-  .replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
-const out = new Set();
-const add = arr => arr.forEach(x => out.add(x));
-
-// Fixed English literals in theatre.js & play-*.js
-for (const f of ['theatre.js', 'play-mix.js', 'play-boss.js', 'play-story.js']) {
-  for (const m of source(f).matchAll(/'((?:[^'\\\n]|\\.)+[.!?])'|"((?:[^"\\\n]|\\.)+[.!?])"/g)) {
-    const t = (m[1] || m[2]).replace(/\\'/g, "'");
-    if (/^[A-Z][a-zA-Z',.!? -]*$/.test(t)) out.add(t);
-  }
-}
-// play-mix.js linear helper
-add([...G.COLORS, ...G.NUMBERS].map(w => `That's ${w}.`));
-// play-boss.js (100% coverage)
-const bossWords = G.ALL_WORDS.filter(w => G.OBEY[G.kindOf(w)]);
-add(G.ACTIONS.map(w => `Look! I can ${w}!`));
-add(G.CLOTHES.map(w => `I like my ${w}!`));
-add(G.FEELINGS.map(w => `I'm ${w}!`));
-add(G.HEROES.map(w => `Hello, ${w}!`));
-add(G.VEHICLES.map(w => `Go, ${w}, go!`));
-add(bossWords.map(w => `${G.cap(w)}! Okay!`));
-// play-story.js linear (1-variable) templates
-const places = Object.values(G.STORY_PLACES);
-const nonFeeling = [
-  ...G.SURPRISES.animal.words,
-  ...G.SURPRISES.vehicle.words,
-  ...G.SURPRISES.treat.words,
-  ...G.SURPRISES.toy.words,
-  ...G.SURPRISES.sky.words,
-];
-add(G.HEROES.map(h => `Good night, ${h}!`));
-add(G.HEROES.map(h => `The ${h}!`));
-add(G.HEROES.map(h => `The ${h}.`));
-add(G.HEROES.map(h => `Where does the ${h} go?`));
-add(places.map(p => `To ${p}!`));
-add(places.map(p => `${G.cap(p)}.`));
-add(G.HEROES.flatMap(h => ['sad', 'scared'].map(w => `Oh no! The ${h} is ${w}.`)));
-add(nonFeeling.map(w => G.kindOf(w) === 'sky' ? `${G.cap(w)}!` : `${G.cap(G.withArticle(w))}!`));
-add(nonFeeling.map(w => G.kindOf(w) === 'sky' ? `${G.cap(w)}.` : `${G.cap(G.withArticle(w))}.`));
-for (const act of ['dance', 'jump', 'run', 'eat']) {
-  for (const h of G.HEROES) out.add(G.TALE_ENDS[act]({ hero: h, friend: '', both: `The ${h}` }));
-}
-console.log(JSON.stringify([...out].sort()));
-"""
-    proc = subprocess.run(["node", "-e", node_code], capture_output=True, encoding="utf-8", cwd=str(ROOT))
-    if proc.returncode != 0:
-        raise RuntimeError(f"Theatre linear extraction failed:\n{proc.stderr}")
-    return json.loads(proc.stdout)
-
-
-def load_voice_lines(
-    lines_file: str | None = None,
-    include_theatre_linear: bool = True,
-) -> tuple[list[str], str]:
-    """Load spoken game lines. Tries `node tools/voice-lines.js` first; if external WIP
-    theatre/play-* scripts lack FILL mappings, runs the exact same extractor in memory
-    excluding `theatre.js` and `play-*.js` (without modifying tools/voice-lines.js),
-    and optionally merges the fixed + linear (1-variable) theatre lines.
+def load_voice_lines(lines_file: str | None = None) -> tuple[list[str], str]:
+    """Load the sentences to bake from `node tools/voice-lines.js --recorded`: everything the game says except
+    the theatre's thousands of two-word combinations, which the browser reads.
     """
     if lines_file:
         data = json.loads(pathlib.Path(lines_file).read_text(encoding="utf-8"))
@@ -225,54 +141,15 @@ def load_voice_lines(
             data = list(data.values())
         return data, f"file:{lines_file}"
 
-    script = ROOT / "tools" / "voice-lines.js"
     proc = subprocess.run(
-        ["node", str(script)],
+        ["node", str(ROOT / "tools" / "voice-lines.js"), "--recorded"],
         capture_output=True,
         encoding="utf-8",
         cwd=str(ROOT),
     )
-    if proc.returncode == 0:
-        return json.loads(proc.stdout), "node tools/voice-lines.js"
-
-    stderr = (proc.stderr or "").strip()
-    if "No row in FILL for:" in stderr and re.search(r"\b(theatre|play-[\w-]+)\.js:", stderr):
-        # Fallback in memory: run voice-lines.js excluding external WIP theatre/play-* files.
-        src = script.read_text(encoding="utf-8")
-        patched = src.replace(
-            ".filter(f => f !== 'main.js')",
-            ".filter(f => f !== 'main.js' && !/^(theatre|play-[\\w-]+)\\.js$/.test(f))",
-        )
-        if patched == src:
-            raise RuntimeError(f"tools/voice-lines.js failed and fallback patch did not match:\n{stderr}")
-        # Execute via node with __dirname set to tools/ so relative paths match identically.
-        wrapper = (
-            f"const __filename = {json.dumps(str(script))};\n"
-            f"const __dirname = {json.dumps(str(script.parent))};\n"
-            + patched
-        )
-        proc2 = subprocess.run(
-            ["node", "-e", wrapper],
-            capture_output=True,
-            encoding="utf-8",
-            cwd=str(ROOT),
-        )
-        if proc2.returncode != 0:
-            raise RuntimeError(f"Fallback voice-lines extraction failed:\n{proc2.stderr}")
-        base_lines = json.loads(proc2.stdout)
-        if include_theatre_linear:
-            extra = extract_theatre_linear_lines()
-            merged = sorted(set(base_lines) | set(extra))
-            return (
-                merged,
-                "tools/voice-lines.js (base + theatre fixed/linear, excluding 2-var combos)",
-            )
-        return (
-            base_lines,
-            "tools/voice-lines.js (fallback excluding external WIP theatre/play-*.js)",
-        )
-
-    raise RuntimeError(f"node tools/voice-lines.js failed (exit {proc.returncode}):\n{stderr}")
+    if proc.returncode != 0:
+        raise RuntimeError(f"node tools/voice-lines.js failed (exit {proc.returncode}):\n{(proc.stderr or '').strip()}")
+    return json.loads(proc.stdout), "node tools/voice-lines.js --recorded"
 
 
 def build_slug_manifest(lines: list[str]) -> tuple[dict[str, str], list[tuple[str, str, str]]]:
@@ -1127,19 +1004,6 @@ def main() -> int:
     ap.add_argument("--free-key-file", default="", help="Path to free-tier API key file, tried FIRST (env fallback: GEMINI_FREE_API_KEY)")
     ap.add_argument("--paid-key-file", default="", help="Path to paid fallback API key file, used after free key exhausts RPD (env fallback: GEMINI_PAID_API_KEY)")
     ap.add_argument("--lines-file", default="", help="Optional JSON file of sentences instead of node tools/voice-lines.js")
-    ap.add_argument(
-        "--include-theatre-linear",
-        dest="include_theatre_linear",
-        action="store_true",
-        default=True,
-        help="Include fixed + 1-variable theatre lines when falling back from WIP voice-lines.js (default: enabled)",
-    )
-    ap.add_argument(
-        "--no-theatre-linear",
-        dest="include_theatre_linear",
-        action="store_false",
-        help="Exclude theatre fixed + 1-variable lines (base 1,652 only)",
-    )
     ap.add_argument("--export-manifest", default="", help="Optional path to dump sorted {slug: text} JSON manifest")
     ap.add_argument("--tone", default="", help="Optional filter to a single tone bucket")
     ap.add_argument("--pattern", default="", help="Optional glob pattern filter on sentence text")
@@ -1167,10 +1031,7 @@ def main() -> int:
     if not pool_list:
         pool_list = list(DEFAULT_POOL)
 
-    lines, source_desc = load_voice_lines(
-        args.lines_file or None,
-        include_theatre_linear=args.include_theatre_linear,
-    )
+    lines, source_desc = load_voice_lines(args.lines_file or None)
     names, benign_dups = build_slug_manifest(lines)
     total_unique = len(names)
 
