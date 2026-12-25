@@ -180,7 +180,7 @@ python tools/bake.py bear-*,sun # 只生成这几张
 
 ## 重录配音
 
-游戏里所有英文台词由 `node tools/voice-lines.js` 自动提取，文件名规则与 `js/audio.js` 的 `Voice.file()` 及 `tools/voices.py` 的 `slug()` 一致。配音文件使用 Gemini TTS 预录并编码为 24 kHz 单声道 MP3：
+游戏里所有英文台词由 `node tools/voice-lines.js` 自动提取，出现没登记的句式时会报错并列出来；加 `--recorded` 只列需要预录的句子，不含小剧场临时拼词的句子，配音脚本用的就是这份。文件名规则与 `js/audio.js` 的 `Voice.file()` 及 `tools/voices.py` 的 `slug()` 一致。配音文件使用 Gemini TTS 预录并编码为 24 kHz 单声道 MP3：
 
 - `voice/us/<slug>.mp3`：Gemini `Leda`（甜美绘本姐姐）
 - `voice/uk/<slug>.mp3`：Gemini `Puck`（俏皮小熊）
