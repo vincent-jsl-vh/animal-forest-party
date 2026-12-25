@@ -113,6 +113,12 @@ const Parent = {
       <div class="letters">${LETTERS.map(k => `<button type="button" class="letter-card${right(k) ? ' on' : ''}" data-letter="${k}"><span>${wordArt(k)}</span><small>${ABC[k]}</small></button>`).join('')}</div>`;
   },
 
+  restored(kept) {
+    const d = this.dialog('sheet small', `<h2>进度已恢复</h2><p>${Backup.sum(Store.s)}。</p>
+      ${kept ? '' : '<p class="warn">这个浏览器不让网页保存数据，关掉网页后进度会丢。请关闭无痕模式后再导入一次。</p>'}<button type="button" class="btn main">好的</button>`);
+    $('.btn', d).onclick = () => d.close();
+  },
+
   open() {
     const set = Store.s.settings;
     const choice = (name, title, opts, note = '') => `<fieldset><legend>${title}</legend><div class="seg">${opts.map(([v, t]) =>
@@ -148,7 +154,10 @@ const Parent = {
           <p><b>搬到生活里。</b>玩完后拿真苹果或积木用同样的句子互动，比如 “Give Mommy the red apple!”</p>
         </section>
         <section><h2>存档</h2><p class="hint">进度只保存在这台设备的浏览器里。iPhone 和 iPad 的 Safari 可能会清掉连续 7 天没打开的网站的存档，把游戏“添加到主屏幕”，再从图标打开，会稳妥一些。</p>
-          <button type="button" class="btn danger" data-act="reset">清空进度，重新开始</button></section>
+          <h3>备份和恢复</h3><p class="hint">导出会得到一个小文件，存到“文件”App、网盘或电脑里，隔一阵导出一次。存档不见了，或者换了设备，就导入最近的那个文件。文件只有游戏进度和设置，没有录音。</p>
+          <div class="backup"><button type="button" class="btn" data-act="export">导出进度</button><button type="button" class="btn" data-act="import">导入进度</button><input type="file" id="backup-file" accept=".json,application/json" aria-label="选择进度备份文件" hidden></div>
+          <div class="backup-note" role="status"></div>
+          <h3>重新开始</h3><button type="button" class="btn danger" data-act="reset">清空进度，重新开始</button></section>
       </div>`);
 
     const refreshVoice = () => {
@@ -162,8 +171,24 @@ const Parent = {
       });
     };
     refreshVoice();
+    // Backup: a file is checked first, then compared with the progress of now; only the second button replaces anything.
+    const note = $('.backup-note', d), tell = (text, cls = 'hint') => { note.innerHTML = `<p class="${cls}">${text}</p>`; note.scrollIntoView({ block: 'nearest' }); };
+    let ready = null, asked = 0;
+    const choose = async file => {
+      const turn = ++asked;
+      ready = null; note.innerHTML = '';
+      let got;
+      try { got = await Backup.read(file); } catch (err) { if (turn === asked) tell(`${err.message}现在的进度没有改动。`, 'warn'); return; }
+      if (turn !== asked) return;
+      ready = got.save;
+      tell(`备份${got.at ? `（${got.at.toLocaleString('zh-CN', { dateStyle: 'long', timeStyle: 'short' })}）` : ''}：${Backup.sum(got.save)}。<br>现在：${Backup.sum(Store.s)}。`, 'compare');
+      note.append(el('p', 'warn', '恢复后，现在的进度和设置会换成备份里的，无法撤销。想留着现在的进度，请先点「导出进度」。'),
+        el('div', 'backup', '<button type="button" class="btn danger" data-act="restore">用备份替换现在的进度</button><button type="button" class="btn" data-act="keep">取消</button>'));
+      note.scrollIntoView({ block: 'nearest' });
+    };
     d.addEventListener('change', e => {
       const t = e.target;
+      if (t.type === 'file') { if (t.files[0]) choose(t.files[0]); t.value = ''; return; }
       if (t.id === 'unlock-all') set.unlockAll = t.checked;
       else set[t.name] = t.name === 'rest' ? +t.value : t.value;
       if (t.name === 'accent' || t.name === 'rate') Voice.stop();
@@ -185,6 +210,17 @@ const Parent = {
       });
       if (act === 'close') d.close();
       if (go) { d.next = () => Game.go(go); d.close(); }
+      if (act === 'export') {
+        Backup.write().then(how => { if (how && !ready) tell(how === 'shared' ? '已导出。' : `已导出「${Backup.name()}」，请到浏览器的下载里确认一下。`); });
+      }
+      if (act === 'import') $('#backup-file', d).click();
+      if (act === 'keep') { ready = null; tell('已取消，现在的进度没有改动。'); }
+      if (act === 'restore' && ready) {
+        const kept = Store.restore(ready);
+        Mic.close(true); Mic.state = 'unknown'; Mic.recogniserDead = false;
+        d.next = () => { Game.go('title'); this.restored(kept); };
+        d.close();
+      }
       if (act === 'reset') {
         if (!sure) { sure = true; b.textContent = '确定清空？再点一次执行，无法恢复'; return; }
         Store.reset(); d.next = () => Game.go('title'); d.close();
