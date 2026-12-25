@@ -776,6 +776,7 @@ dialog::backdrop { background: rgba(60, 44, 32, .5); }
 .btn { min-height: 46px; padding: 8px 18px; border-radius: 14px; background: #efe3c8; font-weight: 600; } .btn:hover { background: #e7d6b2; }
 .btn.main { background: var(--sage-deep); color: #fff; } .btn.main:hover { background: #4b6d47; }
 .btn.danger { background: #f6ddd4; color: #963a29; }
+.backup { display: flex; flex-wrap: wrap; gap: 8px; } .compare { padding: 10px 14px; border-radius: 14px; background: #e9f1da; }
 .words { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
 .word-card { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; border-radius: 16px; background: #f5ecd8; }
 .word-card span { width: 62px; height: 62px; opacity: .55; } .word-card.on { background: #e9f1da; } .word-card.on span { opacity: 1; }

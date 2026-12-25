@@ -33,9 +33,12 @@ const Store = {
   },
 
   load() {
-    const d = this.defaults();
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(this.KEY)); } catch { /* blocked or damaged */ }
+    this.adopt(saved);
+  },
+  adopt(saved) {
+    const d = this.defaults();
     if (saved && typeof saved === 'object') {
       for (const k in d) {
         const v = saved[k];
@@ -53,7 +56,13 @@ const Store = {
   },
 
   save() {
-    try { localStorage.setItem(this.KEY, JSON.stringify(this.s)); } catch { /* keep playing */ }
+    try { localStorage.setItem(this.KEY, JSON.stringify(this.s)); return true; } catch { return false; /* keep playing */ }
+  },
+  // Puts a checked backup (see backup.js) in place of everything; false when the browser does not keep it.
+  // The clock of the eye break belongs to this sitting, so it runs on.
+  restore(save) {
+    this.adopt({ ...save, rest: this.s.rest });
+    return this.save();
   },
 
   reset() {
