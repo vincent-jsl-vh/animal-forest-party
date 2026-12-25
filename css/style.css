@@ -693,7 +693,7 @@ button:focus-visible { outline: 4px solid #4378a8; outline-offset: 3px; border-r
 .shows { position: absolute; left: 0; right: 0; top: calc(var(--u) * 14); display: flex; justify-content: center; gap: calc(var(--u) * 5); }
 .show-card, .mix-card, .order, .tale-card { position: relative; border-radius: calc(var(--u) * 4); background: var(--paper); box-shadow: 0 calc(var(--u) * .7) 0 #d9bd8d, 0 calc(var(--u) * 1.4) calc(var(--u) * 2.2) rgba(74, 56, 43, .26); }
 .show-card { width: calc(var(--u) * 31); height: calc(var(--u) * 31); }
-.shows.n4 { gap: calc(var(--u) * 3.4); } .n4 .show-card { width: calc(var(--u) * 26.5); height: calc(var(--u) * 26.5); }
+.shows.n4 { top: calc(var(--u) * 17); gap: calc(var(--u) * 3.4); } .n4 .show-card { width: calc(var(--u) * 26.5); height: calc(var(--u) * 26.5); }
 .show-card .in, .mix-card .in, .order .in, .tale-card .in { position: absolute; inset: 9%; pointer-events: none; }
 .shows.chosen .show-card:not(.picked), .orders.chosen .order:not(.picked), .tale-row.chosen .tale-card:not(.picked) { opacity: .2; transition: opacity .3s; }
 /* a number of the same things */
@@ -724,11 +724,12 @@ button:focus-visible { outline: 4px solid #4378a8; outline-offset: 3px; border-r
 .n4 .cut, .n5 .cut { inset: -7%; }
 .parade .cut { animation: sway .8s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -.27s); }
 .guesses { position: absolute; right: calc(var(--u) * 5); top: calc(var(--u) * 12.5); display: flex; flex-direction: column; gap: calc(var(--u) * 1.5); z-index: 6; } .guess { position: relative; width: calc(var(--u) * 21); height: calc(var(--u) * 21); border-radius: calc(var(--u) * 4); background: var(--paper); box-shadow: 0 calc(var(--u) * .7) 0 #d9bd8d, 0 calc(var(--u) * 1.4) calc(var(--u) * 2.2) rgba(74, 56, 43, .26); } .guess .in { position: absolute; inset: 9%; pointer-events: none; }
+@media (orientation: landscape) and (max-height: 360px) { .guesses { top: calc(var(--u) * 17.5); gap: calc(var(--u) * 1); } .guess { width: calc(var(--u) * 19.2); height: calc(var(--u) * 19.2); } }      /* the round buttons do not shrink any further */
 .guesses.chosen .guess:not(.picked) { opacity: .2; transition: opacity .3s; }
 /* the puppet show */
-.puppet { position: absolute; left: calc(var(--u) * 44); top: calc(var(--u) * -6); width: calc(var(--u) * 40); aspect-ratio: 345 / 640; transform-origin: 50% -20%; transition: left .5s, top .5s, width .5s; animation: dangle 2.2s ease-in-out infinite alternate; z-index: 3; } .puppet.playing { animation-duration: .84s; } @keyframes dangle { from { transform: rotate(-1.8deg); } to { transform: rotate(1.8deg); } }
+.puppet { position: absolute; left: calc(var(--u) * 45); top: calc(var(--u) * 1.5); width: calc(var(--u) * 38); aspect-ratio: 345 / 640; transform-origin: 50% -20%; transition: left .5s, top .5s, width .5s; animation: dangle 2.2s ease-in-out infinite alternate; z-index: 3; } .puppet.playing { animation-duration: .84s; } @keyframes dangle { from { transform: rotate(-1.8deg); } to { transform: rotate(1.8deg); } }
 .strings, .puppet-body { position: absolute; inset: 0; pointer-events: none; } .strings svg { overflow: visible; } .puppet-body { top: 36.72%; }
-.puppet.aside { left: calc(var(--u) * 5); top: calc(var(--u) * -1); width: calc(var(--u) * 35); }
+.puppet.aside { left: calc(var(--u) * 5); top: calc(var(--u) * 1.5); width: calc(var(--u) * 35); }
 .tale-row.of-mood { left: calc(var(--u) * 44); right: calc(var(--u) * 3); top: calc(var(--u) * 24); gap: calc(var(--u) * 2.6); } .of-mood .tale-card { width: calc(var(--u) * 25); height: calc(var(--u) * 30); }
 .troupe { position: absolute; left: calc(var(--u) * 13); right: calc(var(--u) * 13); top: calc(var(--u) * 8); display: flex; justify-content: space-between; } .troupe .puppet { position: relative; left: auto; top: auto; width: calc(var(--u) * 32); } .troupe .puppet:nth-child(2) { animation-delay: -1.1s; } .troupe .puppet.picked { scale: 1.12; transition: scale .3s; }
 /* the magic machine */
@@ -772,12 +773,12 @@ button:focus-visible { outline: 4px solid #4378a8; outline-offset: 3px; border-r
   .bg.tall { display: block; } .scene-play .bg.tall, .scene-mix .bg.tall, .scene-boss .bg.tall, .scene-fashion .bg.tall, .scene-shadow .bg.tall, .scene-puppet .bg.tall { object-position: 50% 0; }
   .shows { flex-wrap: wrap; top: calc(var(--u) * 17); padding: 0 calc(var(--u) * 3); } .show-card { width: calc(var(--u) * 33); height: calc(var(--u) * 33); }
   .shows.n4 { gap: calc(var(--u) * 4); } .n4 .show-card { width: calc(var(--u) * 31); height: calc(var(--u) * 31); }
-  .rail { left: calc(var(--u) * 9.5); top: calc(var(--u) * 74); } .model { left: calc(var(--u) * 22); bottom: calc(var(--u) * 51); --back: translate(0, calc(var(--u) * -20)) scale(.42); --front: translate(0, calc(var(--u) * 41)) scale(1.35); } .rail.gone { translate: 0 calc(var(--u) * 20); }
+  .rail { left: calc(var(--u) * 9.5); top: calc(var(--u) * 74); } .model { left: calc(var(--u) * 22); bottom: calc(var(--u) * 51); --back: translate(0, calc(var(--u) * -20)) scale(.42); --front: translate(0, calc(var(--u) * 41)) scale(1.35); } .rail.gone { translate: 0 calc(var(--u) * 20); } .scene-fashion .stage > .go { right: calc(var(--u) * 1); bottom: calc(var(--u) * 53); }
   .cloth { left: calc(var(--u) * 2); top: calc(var(--u) * 18); width: calc(var(--u) * 76); height: calc(var(--u) * 49.5); } .cloth-host { left: calc(var(--u) * 23); bottom: calc(var(--u) * 8); width: calc(var(--u) * 34); } .shades { --s: calc(var(--u) * 33); } .shades.n2 { --s: calc(var(--u) * 27); } .shades.n3 { --s: calc(var(--u) * 20.6); } .shades.n4 { --s: calc(var(--u) * 15.4); } .shades.n5 { --s: calc(var(--u) * 12.4); }
   .guesses { left: 0; right: 0; top: calc(var(--u) * 77); flex-direction: row; justify-content: center; gap: calc(var(--u) * 2.4); } .guess { width: calc(var(--u) * 23.6); height: calc(var(--u) * 25); }
   .puppet { left: calc(var(--u) * 17); top: calc(var(--u) * 6); width: calc(var(--u) * 46); } .puppet.aside { left: calc(var(--u) * 22); top: calc(var(--u) * 2); width: calc(var(--u) * 36); } .tale-row.of-mood { left: 0; right: 0; top: calc(var(--u) * 74); flex-wrap: nowrap; gap: calc(var(--u) * 2); } .of-mood .tale-card { width: calc(var(--u) * 24.4); height: calc(var(--u) * 31); }
-  .troupe { left: calc(var(--u) * 1); right: calc(var(--u) * 1); top: calc(var(--u) * 34); } .troupe .puppet { width: calc(var(--u) * 25.6); }
-  .show-bear { left: calc(var(--u) * 23); bottom: calc(var(--u) * 4); width: calc(var(--u) * 34); }
+  .troupe { left: calc(var(--u) * 2.6); right: calc(var(--u) * 2.6); top: calc(var(--u) * 34); } .troupe .puppet { width: calc(var(--u) * 23.4); }
+  .show-bear { left: calc(var(--u) * 26); bottom: calc(var(--u) * 3); width: calc(var(--u) * 28); }
   .mixer { left: calc(var(--u) * 28); top: calc(var(--u) * 27); width: calc(var(--u) * 48); height: calc(var(--u) * 41.5); } .mix-bear { left: calc(var(--u) * 3); bottom: calc(var(--u) * 58); width: calc(var(--u) * 25); }
   .mix-shelf { flex-direction: row; left: 0; right: 0; width: auto; height: calc(var(--u) * 24); gap: calc(var(--u) * 4); } .mix-shelf.first { left: 0; top: calc(var(--u) * 75); } .mix-shelf.second { right: 0; top: calc(var(--u) * 100); }
   .mix-card { width: calc(var(--u) * 21.6); height: calc(var(--u) * 21.6); } .made { left: calc(var(--u) * 14); top: calc(var(--u) * 20); width: calc(var(--u) * 52); height: calc(var(--u) * 52); }
