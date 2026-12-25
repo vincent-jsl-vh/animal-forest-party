@@ -3,12 +3,24 @@
 // Faces, lights and other moving parts are small SVG layers on top of the paint.
 
 const IMG = n => `img/${n}.webp`;
-const pic = (n, cls = '') => `<img class="art ${cls}" src="${IMG(n)}" alt="" draggable="false">`;
+const pic = (n, cls = '') => { const d = dyeOf(n); return d ? svg(d.w, d.h, dyedImage(d, n, d.w, d.h), cls) : `<img class="art ${cls}" src="${IMG(n)}" alt="" draggable="false">`; };
 const svg = (w, h, inner, cls = '') => `<svg class="art ${cls}" viewBox="0 0 ${w} ${h}" aria-hidden="true" focusable="false">${inner}</svg>`;
-const image = (n, w, h, cls = '', x = 0, y = 0) => `<image class="${cls}" href="${IMG(n)}" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
+const plainImage = (n, w, h, cls, x, y, more = '') => `<image class="${cls}" href="${IMG(n)}" x="${x}" y="${y}" width="${w}" height="${h}"${more}/>`;
+const image = (n, w, h, cls = '', x = 0, y = 0) => { const d = dyeOf(n); return d ? `<g class="${cls}">${dyedImage(d, n, w, h, x, y)}</g>` : plainImage(n, w, h, cls, x, y); };
 const line = (d, c, w = 4, o = 1) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" opacity="${o}"/>`;
 const shape = (d, c, o = 1) => `<path d="${d}" fill="${c}" opacity="${o}"/>`;
 const oval = (x, y, rx, ry, c, o = 1, extra = '') => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}" opacity="${o}" ${extra}/>`;
+
+// "car-blue" and "wear-hat-green" are not stored: one picture is recoloured on screen by a filter (js/dyes.js), with the
+// parts that keep their colour on top. A filter also works when the page is opened by a double click, a canvas does not.
+function dyeOf(n) {
+  const at = n.lastIndexOf('-'), d = at > 0 && DYES[n.slice(0, at)], k = n.slice(at + 1);
+  return d && d.to[k] ? { w: d.w, h: d.h, from: d.from, keep: d.keep && d.keep.includes(k) ? `${n.slice(0, at)}-keep` : '' } : null;
+}
+const dyedImage = (d, n, w, h, x = 0, y = 0) => plainImage(d.from, w, h, '', x, y, ` filter="url(#dye-${n})"`) + (d.keep ? plainImage(d.keep, w, h, '', x, y) : '');
+const picturesOf = n => { const d = dyeOf(n); return d ? [d.from, d.keep].filter(Boolean) : [n]; };
+document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${Object.entries(DYES).flatMap(([t, d]) => Object.entries(d.to).map(([k, m]) =>
+  `<filter id="dye-${t}-${k}" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feColorMatrix values="${m.map(([r, g, b, o]) => `${r} ${g} ${b} 0 ${o}`).join(' ')} 0 0 0 1 0"/></filter>`)).join('')}</svg>`);
 
 const INK = '#33261f';
 const PAINT = {
@@ -276,7 +288,7 @@ const Pictures = {
     }
     return this.coming.get(url);
   },
-  load(n) { return this.fetch(IMG(n)); },
+  load(n) { return Promise.all(picturesOf(n).map(p => this.fetch(IMG(p)))); },
   // Resolves when everything drawn inside `root` has arrived; null if it is all here.
   ready(root) {
     const urls = $$('img, image', root).map(n => n.getAttribute('src') || n.getAttribute('href')).filter(u => u && !this.have.has(u));

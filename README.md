@@ -187,6 +187,7 @@
 | `js/store.js` | 本机存档，复习日程 |
 | `js/audio.js`、`js/mic.js` | 预录配音播放（带浏览器语音回退）、合成音效、听宝宝说话 |
 | `voice/` | Gemini TTS 预录英文配音（`us` 为 Leda，`uk` 为 Puck），由 `tools/voices-gemini.py` 生成 |
+| `js/dyes.js` | 换色公式，由 `tools/bake.py` 生成，不要手改 |
 | `js/art.js` | 把水粉图片摆上屏幕，叠加会动的表情和灯光；用小写字母图片拼出单词 |
 | `img/` | 水粉画面，由 `tools/` 生成，不要手改 |
 | `js/core.js` | 场景、答题、小手示范、护眼休息 |
@@ -209,7 +210,10 @@
 ```
 python tools/bake.py            # 全部
 python tools/bake.py bear-*,sun # 只生成这几张
+python tools/bake.py dyes       # 只算有多种颜色的东西
 ```
+
+同一件东西的多种颜色只存一张底图：游戏显示时用公式换色（`js/dyes.js`），纽扣、车窗这类不变色的部分另存一小张 `*-keep.webp`。新加的东西照旧在 `tools/gouache*.js` 里写明各种颜色怎么画，烘焙时 `tools/dyes.js` 会自动选底图、算公式、删掉多余的图；公式换不准的颜色（比如黄床）会单独留一张。
 
 ## 重录配音
 
