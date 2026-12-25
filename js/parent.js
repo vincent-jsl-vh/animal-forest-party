@@ -103,8 +103,8 @@ const Parent = {
       const n = Store.s.flies[id] || 0, [guest, pal] = GUESTS[id].zh;
       return `开口 ${n} 次，${Store.s.pals.includes(GUESTS[id].friend) ? `${pal}已经住下` : n ? `来过${guest}，再开口 ${Math.max(1, FRIEND_AT - n)} 次来${pal}` : `还没有小客人`}`;
     };
-    return `<h3>岛会长大</h3><p class="hint">第一张地图的每座岛都有三颗星，玩法各不相同。5 座岛都玩完以后，岛上会冒出小芽：第一颗星之后至少隔 ${GROW_DAYS[1]} 天玩第二颗，听 “two cats” 这样的短语；再隔 ${GROW_DAYS[2]} 天玩第三颗，听 “The dog wants a red apple.” 这样的整句。拿到新的星，岛就长大一次。玩第二、三颗星时，宝宝每开口说一次，就来一位小客人，每座岛来的不一样；满 ${FRIEND_AT} 次，会有一位新朋友住下来，还能带进派对摆。没开口也照样拿星星。</p>
-      <ul class="levels star-levels">${GROWS.map(id => `<li><span class="pic">${grownArt(id)}</span><span><b>${ISLANDS.find(x => x.id === id).zh}　${'★'.repeat(Store.starsOf(id))}${'☆'.repeat(3 - Store.starsOf(id))}</b><small>${wait(id)}<br>${voices(id)}</small></span><span class="pair"><button type="button" class="btn" data-go="${id}-2">玩第 2 颗</button><button type="button" class="btn" data-go="${id}-3">玩第 3 颗</button></span></li>`).join('')}</ul>`;
+    return `<h3>岛会长大</h3><p class="hint">每座岛都有三颗星，玩法各不相同。一张地图的 5 座岛都玩完以后，这张地图的岛上会冒出小芽：第一颗星之后至少隔 ${GROW_DAYS[1]} 天玩第二颗，听 “two cats” 这样的短语；再隔 ${GROW_DAYS[2]} 天玩第三颗，听 “The dog wants a red apple.” 这样更长的句子。拿到新的星，岛就长大一次。玩第二、三颗星时，宝宝每开口说一次，就来一位小客人，每座岛来的不一样；满 ${FRIEND_AT} 次，会有一位新朋友住下来，还能带进派对摆。没开口也照样拿星星。</p>
+      ${[0, 1, 2, 3].map(page => `<h3>第${'一二三四'[page]}张地图</h3><ul class="levels star-levels">${ISLANDS.filter(x => x.page === page && GROWS.includes(x.id)).map(({ id, zh }) => `<li><span class="pic">${grownArt(id)}</span><span><b>${zh}　${'★'.repeat(Store.starsOf(id))}${'☆'.repeat(3 - Store.starsOf(id))}</b><small>${wait(id)}<br>${voices(id)}</small></span><span class="pair"><button type="button" class="btn" data-go="${id}-2">玩第 2 颗</button><button type="button" class="btn" data-go="${id}-3">玩第 3 颗</button></span></li>`).join('')}</ul>`).join('')}`;
   },
 
   letters() {

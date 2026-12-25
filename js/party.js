@@ -93,10 +93,9 @@ function partyRoom(sc, { keep, key, icon = ICONS.note, need = 5, sides = false, 
   }
 
   /* the basket at the bottom */
-  // Letters come in groups of five: another tap on their basket shows the next group.
+  // Letters and new friends come in groups of five: another tap on their basket shows the next group.
   function showSet(k, part = 0) {
-    const letters = learnedLetters(), parts = Math.ceil(letters.length / 5);
-    const items = sets[k].items || letters.slice(part * 5, part * 5 + 5);
+    const all = sets[k].items || learnedLetters(), parts = Math.ceil(all.length / 5), items = all.slice(part * 5, part * 5 + 5);
     dock.innerHTML = '';
     const tabs = sc.add(el('div', 'tabs'), dock), shelf = sc.add(el('div', 'shelf'), dock);
     // Four baskets at a time; the arrow brings the next ones.
@@ -104,8 +103,8 @@ function partyRoom(sc, { keep, key, icon = ICONS.note, need = 5, sides = false, 
     dock.classList.toggle('many', many);
     if (sets.length > 1) sets.forEach((p, i) => {
       if (many && Math.floor(i / 4) !== page) return;
-      const t = button(`tab${i === k ? ' on' : ''}`, wordArt(p.items || i !== k ? p.icon : letters[(part + 1) % parts * 5]), !p.items ? 'Letters' : p.from ? ISLANDS.find(x => x.id === p.from).name : 'New friends');
-      t.onclick = () => { Sfx.tap(); showSet(i, i === k && !p.items ? (part + 1) % parts : 0); };
+      const t = button(`tab${i === k ? ' on' : ''}`, wordArt(i !== k || parts < 2 ? p.icon : all[(part + 1) % parts * 5]), !p.items ? 'Letters' : p.from ? ISLANDS.find(x => x.id === p.from).name : 'New friends');
+      t.onclick = () => { Sfx.tap(); showSet(i, i === k ? (part + 1) % parts : 0); };
       tabs.append(t);
     });
     if (many) {

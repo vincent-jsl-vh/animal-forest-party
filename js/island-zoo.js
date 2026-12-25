@@ -1,6 +1,18 @@
 'use strict';
 // Island 11: find the animal and take its picture.
 
+// "Say cheese!" The camera flashes and the photo comes out. `inner` is everybody who is on it.
+async function takePhoto(sc, inner, cls = '') {
+  await sc.lines(['Say cheese!']);
+  Sfx.camera();
+  const flash = sc.add(el('div', 'flash'), sc.root);
+  animate(flash, [{ opacity: 0.95 }, { opacity: 0 }], 620, { easing: 'ease-out' }).then(() => flash.remove());
+  const photo = sc.add(el('div', 'photo is-happy', `<span class="shot ${cls}"><img class="bg" src="${IMG('bg-zoo')}" alt="" draggable="false">${inner}</span>`));
+  animate(photo, [{ scale: '.4', opacity: 0 }, { scale: '1', opacity: 1 }], 520);
+  Confetti.burst(20);
+  return photo;
+}
+
 Scenes.zoo = async sc => {
   sc.back.innerHTML = SCENERY.zoo();
   let quiz = null;
@@ -34,13 +46,7 @@ Scenes.zoo = async sc => {
 
     yard.classList.add('chosen'); target.classList.add('picked', 'is-happy');
     hop(target, 8);
-    await sc.lines(['Say cheese!']);
-    Sfx.camera();
-    const flash = sc.add(el('div', 'flash'), sc.root);
-    animate(flash, [{ opacity: 0.95 }, { opacity: 0 }], 620, { easing: 'ease-out' }).then(() => flash.remove());
-    const photo = sc.add(el('div', 'photo is-happy', `<span class="shot"><img class="bg" src="${IMG('bg-zoo')}" alt="" draggable="false">${ANIMAL_ART[word]()}</span>`));
-    animate(photo, [{ scale: '.4', opacity: 0 }, { scale: '1', opacity: 1 }], 520);
-    Confetti.burst(20);
+    const photo = await takePhoto(sc, ANIMAL_ART[word]());
     await sc.lines([() => { Sfx.animal(word); }, `Yes! ${cap(withArticle(word))}!`, 'What a nice photo!']);
     await yourTurn(sc, word, run.i, photo);
     await fly(sc, wordArt(word), photo, tray.slot(run.i));

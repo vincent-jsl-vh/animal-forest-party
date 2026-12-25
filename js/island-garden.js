@@ -1,6 +1,33 @@
 'use strict';
 // Island 16: find the vegetable, then pull, pull, pull until it pops out of the soil.
 
+// Three pulls: every tap is one; without a tap the rabbit goes on alone. Then the vegetable flies to `goal`.
+async function pullOut(sc, target, { first, rabbit, word, goal }) {
+  let pulled;
+  const next = () => new Promise(r => { pulled = r; });
+  let tap = next();
+  target.onclick = () => pulled();
+  await sc.lines([`Yes! ${cap(partsOf(word).pop())}!`, "Let's pull!"]);
+  const stop = first ? showHand(sc, target) : () => {};
+  for (let i = 1, helped = true; i <= 3; i++) {
+    helped = await sc.guard(Promise.race([tap.then(() => true), sleep(helped ? 3200 : 1100).then(() => false)]));
+    await sc.guard(Pause.gate());
+    stop(); tap = next();
+    Sfx.pull(i); hop(rabbit, 6);
+    target.style.setProperty('--up', i * 2.4);
+    target.classList.add('tug');
+    sc.say('Pull!');
+    await sc.wait(520);
+    target.classList.remove('tug');
+  }
+  target.onclick = null;
+  const root = $('.root', target);
+  Sfx.cork(); Confetti.burst(20); rabbit.classList.add('is-happy');
+  root.style.visibility = 'hidden';
+  await fly(sc, wordArt(word), root, goal, { ms: 820 });
+}
+const plantArt = (w, i) => `<span class="root" style="--i:${i}">${wordArt(w)}</span><span class="soil">${pic('mound')}</span>`;
+
 Scenes.garden = async sc => {
   sc.back.innerHTML = SCENERY.garden();
   let quiz = null;
@@ -12,7 +39,7 @@ Scenes.garden = async sc => {
 
   const rabbit = sc.add(el('div', 'gardener', ANIMAL_ART.rabbit()));
   const crate = sc.add(el('div', 'crate', `<span class="kept"></span>${pic('basket')}`));
-  const fill = () => { $('.kept', crate).innerHTML = [...new Set(run.list.slice(0, run.i))].map(w => `<i>${wordArt(w)}</i>`).join(''); };
+  const fill = () => keepIn(crate, run.list.slice(0, run.i));
   fill();
   if (run.i === 0) await sc.lines(['Welcome to the garden!', "Let's pull some veggies!"]);
 
@@ -20,11 +47,10 @@ Scenes.garden = async sc => {
     const word = run.list[run.i], n = [2, 2, 3, 3, 4, 4][run.i];
     const options = shuffle([word, ...others(VEGGIES, word, n - 1)]);
     const patch = sc.add(el('div', `patch n${n}`));
-    let pulled = null;
     const nodes = options.map((w, i) => {
-      const b = button('plant', `<span class="root" style="--i:${i}">${wordArt(w)}</span><span class="soil">${pic('mound')}</span>`, w);
+      const b = button('plant', plantArt(w, i), w);
       patch.append(b);
-      b.onclick = () => { if (pulled) { if (b === target) pulled(); } else quiz.attempt(w, b); };
+      b.onclick = () => quiz.attempt(w, b);
       return b;
     });
     const target = nodes[options.indexOf(word)];
@@ -37,28 +63,8 @@ Scenes.garden = async sc => {
     await quiz.ask();
     if (stopHand) stopHand();
 
-    // Three pulls: every tap is one; without a tap the rabbit goes on alone.
     patch.classList.add('chosen'); target.classList.add('picked');
-    const next = () => new Promise(r => { pulled = r; });
-    let tap = next();
-    await sc.lines([`Yes! ${cap(word)}!`, "Let's pull!"]);
-    const stop = first ? showHand(sc, target) : () => {};
-    for (let i = 1, helped = true; i <= 3; i++) {
-      helped = await sc.guard(Promise.race([tap.then(() => true), sleep(helped ? 3200 : 1100).then(() => false)]));
-      await sc.guard(Pause.gate());
-      stop(); tap = next();
-      Sfx.pull(i); hop(rabbit, 6);
-      target.style.setProperty('--up', i * 2.4);
-      target.classList.add('tug');
-      sc.say('Pull!');
-      await sc.wait(520);
-      target.classList.remove('tug');
-    }
-    pulled = () => {};
-    const root = $('.root', target);
-    Sfx.cork(); Confetti.burst(20); rabbit.classList.add('is-happy');
-    root.style.visibility = 'hidden';
-    await fly(sc, wordArt(word), root, $('.kept', crate), { ms: 820 });
+    await pullOut(sc, target, { first, rabbit, word, goal: $('.kept', crate) });
     run.i++; Store.save();
     fill(); Sfx.clunk(); hop(crate, 5);
     await sc.lines(['Pop!', `What a nice ${word}!`]);

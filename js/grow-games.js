@@ -104,43 +104,46 @@ Scenes['picnic-2'] = sc => starGame(sc, 'picnic-2', {
   },
 });
 
-// "The dog wants a red apple." Two friends sit there: who, and what? Drag it over, or touch both in any order.
+// Two friends sit there and somebody is hungry: who, and what? Drag it over, or touch both in any order.
+async function feedFriend(sc, ask, { who, food, guests, foods, line, thanks = ['Thank you!'] }) {
+  const table = sc.add(el('div', 'table')), bench = sc.add(el('div', 'bench'), table), row = sc.add(el('div', 'fruits'), table);
+  let quiz, eating;
+  const eaters = guests.map(a => { const b = sc.add(button('eater', eaterArt(a), a), bench); b.onclick = () => quiz.attempt(a, b); return b; });
+  const plates = foods.map(f => {
+    const b = sc.add(button('fruit', wordArt(f), f), row);
+    handOver(b, bench, () => !Pause.n && !quiz.over && !quiz.asleep, () => {
+      // Dropped next to somebody: that says who and what at once.
+      const at = b.getBoundingClientRect(), x = at.left + at.width / 2, far = n => { const r = n.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - x); };
+      const dropped = !!b.style.translate, near = far(eaters[0]) < far(eaters[1]) ? 0 : 1, known = f === food && !quiz.open.has(f);
+      if (!known && !quiz.attempt(f, b)) return;
+      if (dropped && !quiz.over) quiz.attempt(guests[near], eaters[near]);
+    });
+    return b;
+  });
+  const eater = eaters[guests.indexOf(who)], plate = plates[foods.indexOf(food)];
+  quiz = new PairQuiz(sc, {
+    pair: [food, who], nodes: [plate, eater], wrongLine: nameIt, lines: [line], again: [line],
+    onPart: (w, node) => {
+      if (w === who) { eater.classList.add('is-open', 'waiting'); hop(eater, 8); Sfx.animal(who); } else node.classList.add('held');
+      if (!quiz.over) { sc.say(`${cap(w)}!`); return; }
+      eating = munch(sc, eater, plate, food);          // from the place where the food is right now
+      plate.style.visibility = 'hidden';
+    },
+  });
+  await ask(quiz, plate, eater);
+  eater.classList.remove('waiting'); eater.classList.add('picked');
+  row.classList.add('gone'); bench.classList.add('chosen');
+  await eating;
+  await sc.lines([`${cap(food)}!`, ...thanks]);
+  return { star: eater, say: food, clear: () => fadeAway(sc, table) };
+}
+// "The dog wants a red apple."
 Scenes['picnic-3'] = sc => starGame(sc, 'picnic-3', {
   back: SCENERY.picnic(), pool: WISHES, prize: x => x[1], intro: ["It's picnic time!"],
-  async round([who, food], { ask, i }) {
-    const table = sc.add(el('div', 'table')), bench = sc.add(el('div', 'bench'), table), row = sc.add(el('div', 'fruits'), table);
-    const guests = shuffle([who, pick(ANIMALS.filter(a => a !== who))]), all = numberValue(partsOf(food)[0]) ? PLATES : DISHES;
-    const choices = twins(all, food, [2, 3, 3, 3, 4][i]), wish = `The ${who} wants ${dishName(food)}.`;
-    let quiz, eating;
-    const eaters = guests.map(a => { const b = sc.add(button('eater', eaterArt(a), a), bench); b.onclick = () => quiz.attempt(a, b); return b; });
-    const plates = choices.map(f => {
-      const b = sc.add(button('fruit', wordArt(f), f), row);
-      handOver(b, bench, () => !Pause.n && !quiz.over && !quiz.asleep, () => {
-        // Dropped next to somebody: that says who and what at once.
-        const at = b.getBoundingClientRect(), x = at.left + at.width / 2, far = n => { const r = n.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - x); };
-        const dropped = !!b.style.translate, near = far(eaters[0]) < far(eaters[1]) ? 0 : 1, known = f === food && !quiz.open.has(f);
-        if (!known && !quiz.attempt(f, b)) return;
-        if (dropped && !quiz.over) quiz.attempt(guests[near], eaters[near]);
-      });
-      return b;
-    });
-    const eater = eaters[guests.indexOf(who)], plate = plates[choices.indexOf(food)];
-    quiz = new PairQuiz(sc, {
-      pair: [food, who], nodes: [plate, eater], wrongLine: w => `${cap(w)}!`, lines: [wish], again: [wish],
-      onPart: (w, node) => {
-        if (w === who) { eater.classList.add('is-open', 'waiting'); hop(eater, 8); Sfx.animal(who); } else node.classList.add('held');
-        if (!quiz.over) { sc.say(`${cap(w)}!`); return; }
-        eating = munch(sc, eater, plate, food);          // from the place where the food is right now
-        plate.style.visibility = 'hidden';
-      },
-    });
-    await ask(quiz, plate, eater);
-    eater.classList.remove('waiting'); eater.classList.add('picked');
-    row.classList.add('gone'); bench.classList.add('chosen');
-    await eating;
-    await sc.lines([`${cap(food)}!`, 'Thank you!']);
-    return { star: eater, say: food, clear: () => fadeAway(sc, table) };
-  },
+  round: ([who, food], { ask, i }) => feedFriend(sc, ask, {
+    who, food, guests: shuffle([who, pick(ANIMALS.filter(a => a !== who))]), line: `The ${who} wants ${dishName(food)}.`,
+    foods: twins(numberValue(partsOf(food)[0]) ? PLATES : DISHES, food, [2, 3, 3, 3, 4][i]),
+  }),
 });
 
 /* ---------- bridge: build with your ears ---------- */

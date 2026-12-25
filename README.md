@@ -38,7 +38,7 @@
 
 ### 岛会长大
 
-第一张地图的 5 座岛各有三颗星，每颗星是一种玩法。5 座岛都玩完以后才开放第二颗星，在那之前地图上看不到提示。
+20 座岛各有三颗星，每颗星是一种玩法。一张地图的 5 座岛都玩完以后，才开放这张地图的第二颗星，在那之前看不到提示。
 
 | 岛 | 第二颗星：听短语 | 第三颗星：听整句 |
 | --- | --- | --- |
@@ -47,11 +47,26 @@
 | 彩虹搭桥谷 | "Red and blue!" 一次铺两块 | "Two red ones and one blue one, please!" |
 | 魔法树洞宝箱 | 说短语，如 "two cats" | 说整句，如 "I like apples!" |
 | 森林派对树屋 | "Two cakes, please!" 一个一个摆进派对 | "The cat and the duck want to dance!" |
+| 开心农场 | "Wash two pigs!" 听数量和动物，一起进澡盆 | "Wash the pig and the cow!" 两只一起搓泡泡 |
+| 咯咯笑山坡 | "Touch my eyes and my nose!" | "Paint my nose red!" 给大熊画脸 |
+| 嘀嘀小镇 | "Where is the red car?" | "The cat wants the red bus." 听出谁坐哪辆车 |
+| 蹦蹦跳沙滩 | "Find the dancing duck!" | "First jump, then run!" 要按顺序点 |
+| 雪花小山 | "Put on the blue hat!" | "Who has the red hat and the blue scarf?" |
+| 阳光动物园 | "Take a photo of the lion and the zebra!" | "Take a photo of the lion with the blue hat!" |
+| 香香厨房 | "Milk for the cat, please!" | "First the egg, then the milk!" 放进大碗，搅出点心 |
+| 玩具小屋 | "Put the red ball in the box!" | "Put the red ball and the blue robot in the box!" |
+| 温暖小家 | "Where are Mom and Dad?" | "Grandma is dancing!" 听出谁在做什么 |
+| 魔法天空 | "Put three stars in the sky!" | "Two stars and one moon, please!" |
+| 拔萝卜菜园 | "Find the big carrot!" 分大小，再连拔三下 | "The rabbit wants the big carrot." |
+| 海底世界 | "Where are the three dolphins?" | "Find the crab on the whale!" 听出谁在谁上面 |
+| 图形城堡 | "Put the blue circle on the castle!" | "Put the red triangle on the blue square!" 搭积木 |
+| 抱抱小屋 | "Where is the sad dog?" | "The cat is happy, and the dog is sad." |
+| 晚安小屋 | "Find the red cup!" | "Find the cat under the table!" |
 
 - 第一颗星之后至少隔 2 天开放第二颗，再隔至少 4 天开放第三颗。能玩的岛上会冒出小芽，地图每天提示一次；宝宝在后面的地图时，小芽长在回程的船上。
 - 拿到新的星，岛就长大一次：开花、来小鸭子、挂气球。
 - 玩第二、三颗星时，宝宝每开口说一次，就来一位小客人，住在这座岛上（地图上最多显示 5 位）。
-- 在一座岛上开口满 5 次，会来一位新朋友。它住在岛上，也会成为贴纸，四个派对里都能摆。
+- 在一座岛上开口满 5 次，会来一位新朋友。它住在岛上，也会成为贴纸，四个派对里都能摆。新朋友超过 5 位时，再点一下它们的篮子就换下一组。
 - 没开口也照样拿星星，地图上不留空位、不显示进度，免得不敢说的孩子觉得少了什么。
 
   | 岛 | 小客人 | 新朋友 |
@@ -61,12 +76,29 @@
   | 彩虹搭桥谷 | bird | frog |
   | 魔法树洞宝箱 | firefly | owl |
   | 森林派对树屋 | little star | mouse |
+  | 开心农场 | chick | goat |
+  | 咯咯笑山坡 | bee | fox |
+  | 嘀嘀小镇 | balloon | raccoon |
+  | 蹦蹦跳沙滩 | seagull | seal |
+  | 雪花小山 | snowflake | penguin |
+  | 阳光动物园 | parrot | giraffe |
+  | 香香厨房 | cupcake | hamster |
+  | 玩具小屋 | bubble | dinosaur |
+  | 温暖小家 | paper plane | kangaroo |
+  | 魔法天空 | little cloud | unicorn |
+  | 拔萝卜菜园 | dragonfly | snail |
+  | 海底世界 | little fish | seahorse |
+  | 图形城堡 | dove | dragon |
+  | 抱抱小屋 | little heart | koala |
+  | 晚安小屋 | little moon | sloth |
 
 - 三颗星都拿到后，点岛会轮流玩三种玩法。没玩完的一局下次接着玩。
 - 派对树屋第二颗星里摆的东西会留下来，可以在自由布置里继续挪。
 - 只用学过的词。后面地图的词学会以后，第三颗星的句子里也会出现，比如 "The pig wants a red apple."。
 
-「全部解锁」只免去等待的天数，仍然要先玩完这张地图。家长后台可以直接进入每颗星。天数和开口次数在 `js/data.js` 的 `GROW_DAYS`、`FRIEND_AT` 里改，句子清单在 `js/grow.js` 开头。这部分新增 196 句，预录配音正在补：`voice/us` 已有 67 句，其余先用浏览器朗读。
+「全部解锁」只免去等待的天数，仍然要先玩完这张地图。家长后台可以直接进入每颗星。天数和开口次数在 `js/data.js` 的 `GROW_DAYS`、`FRIEND_AT` 里改，句子清单在 `js/grow.js` 和 `js/grow-map2.js` 到 `js/grow-map4.js` 开头。这部分新增 196 句，预录配音正在补：`voice/us` 已有 67 句，其余先用浏览器朗读。
+
+后面三张地图的星星另有 574 句，还没有预录配音，先用浏览器朗读。
 
 ### 开口说
 
@@ -163,7 +195,8 @@
 | `js/scenes-map.js` | 首页和四张地图 |
 | `js/letter-stops.js` | 字母泡泡 |
 | `js/island-*.js`、`js/parent.js` | 各座岛、家长后台 |
-| `js/grow.js`、`js/grow-games.js` | 岛会长大：句子清单、长大的画面、小客人和新朋友；第二、三颗星的十个玩法 |
+| `js/grow.js`、`js/grow-games.js` | 岛会长大：长大的画面、小客人和新朋友，各颗星共用的出题方式；第一张地图的十个玩法 |
+| `js/grow-map2.js`、`js/grow-map3.js`、`js/grow-map4.js` | 后面三张地图第二、三颗星的句子清单和玩法，每张十个 |
 | `js/theatre.js` | 小剧场的入口、选游戏的画面和三个游戏共用的部分 |
 | `js/play-mix.js`、`js/play-boss.js`、`js/play-story.js` | 魔法拼词机、小熊听你的、会变的小故事 |
 | `js/party.js` | 派对树屋，以及四个派对共用的布置功能 |
@@ -171,7 +204,7 @@
 
 ## 改画面
 
-画面源文件是 `tools/gouache.js`（第一张地图）、`tools/gouache-sea.js`（第二张地图）、`tools/gouache-high.js`（第三张地图和字母）、`tools/gouache-valley.js`（第四张地图）、`tools/gouache-party.js`（三个新派对）、`tools/gouache-mail.js`（小鸭邮差）、`tools/gouache-stage.js`（小剧场和换颜色的东西）和 `tools/gouache-grow.js`（长大后的岛、小芽、小客人和新朋友）。改完后重新生成图片（需要 Python 和 Chrome 或 Edge）：
+画面源文件是 `tools/gouache.js`（第一张地图）、`tools/gouache-sea.js`（第二张地图）、`tools/gouache-high.js`（第三张地图和字母）、`tools/gouache-valley.js`（第四张地图）、`tools/gouache-party.js`（三个新派对）、`tools/gouache-mail.js`（小鸭邮差）、`tools/gouache-stage.js`（小剧场和换颜色的东西）、`tools/gouache-grow.js`（第一张地图长大后的岛、小芽、小客人和新朋友）和 `tools/gouache-grow2.js`（后面三张地图的，以及彩色的玩具、图形和衣服）。改完后重新生成图片（需要 Python 和 Chrome 或 Edge）：
 
 ```
 python tools/bake.py            # 全部

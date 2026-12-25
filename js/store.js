@@ -67,6 +67,7 @@ const Store = {
     return this.s.words[w] || (this.s.words[w] = { heard: 0, right: 0, first: 0, said: 0, matched: 0 });
   },
   count(w, ...fields) {
+    w = DOING[w] || w;                           // "dancing" is the word "dance"
     const parts = partsOf(w);                    // "two cats" counts for both words
     if (parts.length > 1) { parts.forEach(x => this.count(x, ...fields)); return; }
     if (!KIND[w] && !ABC[w]) return;             // a gift, a balloon: nothing that is taught

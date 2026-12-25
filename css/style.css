@@ -801,9 +801,14 @@ fieldset { border: 0; padding: 0; margin: 14px 0; min-width: 0; } legend { font-
 @keyframes flap { from { transform: scaleX(1); } to { transform: scaleX(.5); } }
 .by-picnic { animation: hum .5s ease-in-out infinite alternate; } .by-bridge { animation: hum .7s ease-in-out infinite alternate; }
 @keyframes hum { from { transform: translateY(6%) rotate(-5deg); } to { transform: translateY(-8%) rotate(6deg); } }
-.by-cave { animation: shine 1.3s ease-in-out infinite alternate; } .by-party { animation: shine .9s ease-in-out infinite alternate; }
+.by-cave { animation: shine 1.3s ease-in-out infinite alternate; } .by-party, .by-hugs { animation: shine .9s ease-in-out infinite alternate; } .by-room { animation: shine 1.8s ease-in-out infinite alternate; }
+.by-farm, .by-hill, .by-zoo, .by-reef { animation: hum .5s ease-in-out infinite alternate; } .by-beach, .by-castle, .by-garden { animation: hum .36s ease-in-out infinite alternate; }
+.by-town, .by-snow, .by-kitchen, .by-toys, .by-home, .by-sky { animation: hum 1.4s ease-in-out infinite alternate; }
 @keyframes shine { from { opacity: .62; transform: scale(.86); } to { opacity: 1; transform: scale(1.08); } }
 .newpal { position: absolute; width: 21%; aspect-ratio: 1; height: auto; pointer-events: none; }
+.at-farm { left: 30%; top: 63%; } .at-hill { left: 45%; top: 67%; } .at-town { left: 40%; top: 45%; } .at-beach { left: 66%; top: 58%; } .at-snow { left: 34%; top: 66%; }
+.at-zoo { left: 66%; top: 60%; } .at-kitchen { left: 14%; top: 60%; } .at-toys { left: 3%; top: 46%; } .at-home { left: 8%; top: 56%; } .at-sky { left: 70%; top: 56%; }
+.at-garden { left: 20%; top: 64%; } .at-reef { left: 42%; top: 60%; } .at-castle { left: 68%; top: 62%; } .at-hugs { left: 12%; top: 64%; } .at-room { left: 64%; top: 60%; }
 .at-meadow { left: 20%; top: 63%; } .at-picnic { left: 82%; top: 41%; } .at-bridge { left: 22%; top: 62%; } .at-cave { left: 40%; top: 13%; } .at-party { left: 20%; top: 61%; }
 .sprouting { position: absolute; right: 0; bottom: 4%; width: calc(var(--u) * 9); height: calc(var(--u) * 9); pointer-events: none; animation: beckon 1s ease-in-out infinite alternate; transform-origin: 50% 90%; }
 .sprouting::before { content: ""; position: absolute; inset: -22%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 240, 180, .95), rgba(255, 232, 150, .55) 60%, rgba(255, 232, 150, 0)); z-index: -1; }
@@ -848,6 +853,50 @@ fieldset { border: 0; padding: 0; margin: 14px 0; min-width: 0; } legend { font-
   .valley.long { --seg: calc(var(--u) * 6.26); } .long .walker { left: calc(var(--bank) + (var(--at) - 1) * var(--seg) - var(--u) * 5.5); }
   .speak-card .spell { --h: min(calc(var(--u) * 6), calc(var(--u) * 35 / var(--n))); } .speak { gap: calc(var(--u) * 1.6); }
   .dancers { gap: calc(var(--u) * 1); bottom: calc(var(--u) * 11); } .dancer { width: calc(var(--u) * 18); height: calc(var(--u) * 21.6); } .dancers.n3 .dancer { width: calc(var(--u) * 24); height: calc(var(--u) * 28.8); }
+}
+
+/* ---------- star games of the later maps ---------- */
+.tinted, .sized { position: relative; display: block; width: 100%; height: 100%; } .tinted .art + .art { position: absolute; left: 14%; top: 14%; width: 72%; height: 72%; mix-blend-mode: multiply; opacity: .85; }
+.sized-small > .art { scale: .56; transform-origin: 50% 88%; } .sized-big > .art { scale: 1.1; transform-origin: 50% 88%; }
+/* farm: one tub for many */
+.bath-day { pointer-events: none; } .bath-day .tub { left: calc(var(--u) * 40); bottom: auto; top: calc(var(--u) * 36); width: calc(var(--u) * 48); height: calc(var(--u) * 19.8); }
+.bath-day::before { content: ""; position: absolute; left: calc(var(--u) * 39); top: calc(var(--u) * 52.6); width: calc(var(--u) * 50); height: calc(var(--u) * 5.4); border-radius: 50%; background: rgba(70, 84, 38, .4); }
+.crew { position: absolute; left: calc(var(--u) * 34); top: calc(var(--u) * 21); width: calc(var(--u) * 60); display: flex; justify-content: center; } .crew .bather { position: relative; left: 0; top: 0; width: calc(var(--u) * 19); margin: 0 calc(var(--u) * -2); }
+.pen { position: absolute; left: 0; right: 0; bottom: calc(var(--u) * 3); display: flex; justify-content: center; gap: calc(var(--u) * 2); z-index: 5; } .pen .beast { width: calc(var(--u) * 19); } .pen.chosen .beast { opacity: .3; transition: opacity .3s; animation: none; }
+.twin .bather { left: calc(var(--u) * 28); top: calc(var(--u) * 18); width: calc(var(--u) * 38); } .twin .bather + .bather { left: calc(var(--u) * 62); } .twin .mud { width: 26%; } .twin .tub { left: calc(var(--u) * 21); width: calc(var(--u) * 86); height: calc(var(--u) * 35.6); bottom: calc(var(--u) * -5); }
+/* hill: face paint */
+.pots { position: absolute; left: calc(var(--u) * 106); top: calc(var(--u) * 14); bottom: calc(var(--u) * 2); display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u) * 1); transition: opacity .3s; } .pots.gone { opacity: 0; }
+.pot { position: relative; width: calc(var(--u) * 15); height: calc(var(--u) * 15); transition: scale .18s; } .pot.held { scale: 1.16; }
+.dab { opacity: .84; pointer-events: none; }
+/* town: two friends wait */
+.waiting-two .guest { left: 47%; animation-delay: -.3s; } .waiting-two .at-right { left: 66%; } .lanes.chosen .guest:not(.picked) { opacity: .28; transition: opacity .3s; animation: none; }
+.order-no { position: absolute; left: 50%; top: -9%; width: 46%; height: 30%; translate: -50% 0; z-index: 3; }
+/* zoo, kitchen */
+.shot.twin > svg { left: -5%; top: 24%; width: 62%; height: 78%; } .shot.twin > svg + svg { left: 43%; }
+.bowl { position: absolute; left: 50%; bottom: calc(50% - var(--u) * 37); translate: -50% 0; width: calc(var(--u) * 34); height: calc(var(--u) * 24); transform-origin: 50% 90%; }
+.meal { position: absolute; left: calc(50% + var(--u) * 19); bottom: calc(50% - var(--u) * 35); width: calc(var(--u) * 19); height: calc(var(--u) * 19); } .shelf-row.gone { opacity: 0; transition: opacity .3s; }
+/* sky: things that stay up there */
+.heaven { position: absolute; inset: 0; pointer-events: none; } .up { position: absolute; width: calc(var(--u) * 15); height: calc(var(--u) * 15); translate: -50% -50%; } .up-cloud > .sway::before { bottom: 74%; }
+/* reef and castle: one on another */
+.stack { position: absolute; inset: 0; } .stack b { position: absolute; } .mount { left: 6%; bottom: -8%; width: 88%; height: 78%; } .rider { left: 25%; width: 50%; height: 56%; z-index: 1; }
+.site { position: absolute; left: calc(var(--u) * 47); top: calc(var(--u) * 13.5); width: calc(var(--u) * 34); height: calc(var(--u) * 42); } .site i { position: absolute; } .site::before { content: ""; position: absolute; left: 4%; right: 4%; bottom: -4%; height: 13%; border-radius: 50%; background: rgba(93, 76, 51, .28); }
+.site .below { left: calc(var(--u) * 5); bottom: 0; width: calc(var(--u) * 24); height: calc(var(--u) * 24); } .site .on-top { left: calc(var(--u) * 7.5); bottom: calc(var(--u) * 19.2); width: calc(var(--u) * 19); height: calc(var(--u) * 19); }
+/* hugs: two friends on a card */
+.duos { position: absolute; left: 0; right: 0; bottom: calc(var(--u) * 8); display: flex; justify-content: center; align-items: flex-end; gap: calc(var(--u) * 4); }
+.duo { position: relative; display: flex; width: calc(var(--u) * 54); padding: calc(var(--u) * 2.4) calc(var(--u) * 1.6) calc(var(--u) * 1.4); border-radius: calc(var(--u) * 5); background: rgba(255, 247, 228, .82); } .half { position: relative; display: block; width: 50%; aspect-ratio: 345 / 405; }
+.n3 .duo { width: calc(var(--u) * 39); } .duos.chosen .duo:not(.picked) { opacity: .3; transition: opacity .3s; } .duo.glow { box-shadow: 0 0 0 calc(var(--u) * .8) #ffe07a, 0 0 calc(var(--u) * 3) calc(var(--u) * 2) rgba(255, 224, 122, .85); } .duo.glow::before { display: none; }
+/* room: found with the torch */
+.dark.dusk:not(.off) { opacity: .72; } .gloom .spot.lit, .gloom .spot.glow { z-index: 7; } .gloom.chosen .spot:not(.picked) { opacity: .4; transition: opacity .3s; }
+.set { position: absolute; inset: 0; } .set b { position: absolute; } .furniture { left: -8%; bottom: 0; width: 116%; height: 64%; } .what { left: 24%; bottom: 52%; width: 52%; height: 51%; } .is-under .what { bottom: 3%; left: 27%; width: 46%; height: 44%; } .is-on .what { z-index: 1; }
+.what.wee { left: 32%; width: 36%; height: 32%; } .is-under .what.wee { left: 33%; width: 34%; height: 30%; } .set-bed .what { bottom: 33%; left: 34%; } .set-chair .furniture { height: 78%; } .set-chair .what { bottom: 30%; } .set-chair .what.wee { bottom: 38%; }
+@media (orientation: portrait) {
+  .bath-day .tub { left: calc(var(--u) * 10); top: calc(var(--u) * 44); width: calc(var(--u) * 60); height: calc(var(--u) * 24.7); } .bath-day::before { left: calc(var(--u) * 8); top: calc(var(--u) * 64.6); width: calc(var(--u) * 64); } .crew { left: 0; top: calc(var(--u) * 24); width: 100%; } .crew .bather { width: calc(var(--u) * 24); }
+  .pen { flex-wrap: wrap; gap: calc(var(--u) * 1) calc(var(--u) * 3); bottom: calc(var(--u) * 4); padding: 0 calc(var(--u) * 2); } .pen .beast { width: calc(var(--u) * 21); }
+  .twin .bather { left: calc(var(--u) * 3); top: calc(var(--u) * 50); } .twin .bather + .bather { left: calc(var(--u) * 39); } .twin .tub { left: calc(var(--u) * 1); width: calc(var(--u) * 78); height: calc(var(--u) * 32.3); bottom: calc(var(--u) * 7); }
+  .pots { left: 0; right: 0; top: calc(var(--u) * 14); bottom: auto; flex-direction: row; gap: calc(var(--u) * 3); } .pot { width: calc(var(--u) * 16); height: calc(var(--u) * 16); }
+  .waiting-two .guest { left: 46%; } .waiting-two .at-right { left: 72%; }
+  .bowl { bottom: calc(50% - var(--u) * 49); width: calc(var(--u) * 40); height: calc(var(--u) * 28); } .meal { left: calc(50% + var(--u) * 15); bottom: calc(50% - var(--u) * 45); width: calc(var(--u) * 22); height: calc(var(--u) * 22); }
+  .site { left: calc(var(--u) * 23); top: calc(var(--u) * 44); } .duos { flex-direction: column; align-items: center; gap: calc(var(--u) * 3); bottom: calc(var(--u) * 6); } .duo { width: calc(var(--u) * 62); } .n3 .duo { width: calc(var(--u) * 48); }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -52,7 +52,10 @@ const GROUPS = [
 ];
 const ALL_WORDS = GROUPS.flatMap(g => g.words);
 const KIND = Object.fromEntries(GROUPS.flatMap(g => g.words.map(w => [w, g.kind])));
-const kindOf = w => KIND[w] || (ABC[w] ? 'letter' : FRIENDS.includes(w) ? 'friend' : 'decor');
+// Little words that stand before another word: "big carrot", "dancing duck".
+const SIZES = ['big', 'small'];
+const DOING = { jumping: 'jump', running: 'run', dancing: 'dance', sleeping: 'sleep', eating: 'eat' };
+const kindOf = w => KIND[w] || (ABC[w] ? 'letter' : SIZES.includes(w) ? 'size' : DOING[w] ? 'doing' : FRIENDS.includes(w) ? 'friend' : 'decor');
 const PLURAL = new Set(['eyes', 'ears', 'hands', 'shoes']);
 const numberValue = w => NUMBERS.indexOf(w) + 1;
 const MASS = new Set(['milk', 'bread', 'ice cream', 'rain', 'corn']);      // no "a" in front
@@ -65,7 +68,7 @@ const partsOf = text => {
   const i = text.indexOf(' '), rest = text.slice(i + 1);
   return i < 0 || KIND[text] ? [text] : [text.slice(0, i), KIND[rest] ? rest : SINGLE[rest] || rest];
 };
-const withArticle = w => (MASS.has(w) ? '' : /^[aeiou]/.test(w) ? 'an ' : 'a ') + w;
+const withArticle = w => (MASS.has(w) ? '' : /^(?!uni)[aeiou]/.test(w) ? 'an ' : 'a ') + w;
 
 const ISLANDS = [
   { id: 'meadow', name: 'Animal Meadow', zh: '躲猫猫草地' },
@@ -103,7 +106,7 @@ const PARTIES = [
 const PAGE = 5;                                  // islands on one map
 const PARTY = ISLANDS.findIndex(x => x.id === 'party');
 // Islands with games for a second and a third star, and the days of rest after the first and after the second star.
-const GROWS = ['meadow', 'picnic', 'bridge', 'cave', 'party'];
+const GROWS = ISLANDS.map(x => x.id);
 const GROW_DAYS = { 1: 2, 2: 4 };
 // Who comes because the child speaks in a star game: one small visitor each time, and after FRIEND_AT times
 // a new friend, who stays on the island and becomes a sticker for the parties. `uk` is the British name.
@@ -114,6 +117,21 @@ const GUESTS = {
   bridge: { name: 'bird', art: ['visitor-bird-blue', 'visitor-bird-coral', 'visitor-bird-gold'], friend: 'frog', zh: ['小鸟', '小青蛙'] },
   cave: { name: 'firefly', art: ['visitor-firefly'], friend: 'owl', zh: ['萤火虫', '猫头鹰'] },
   party: { name: 'little star', art: ['visitor-twinkle'], friend: 'mouse', zh: ['小星星', '小老鼠'] },
+  farm: { name: 'chick', art: ['visitor-chick'], friend: 'goat', zh: ['小鸡', '小山羊'] },
+  hill: { name: 'bee', art: ['visitor-bee'], friend: 'fox', zh: ['小蜜蜂', '小狐狸'] },
+  town: { name: 'balloon', art: ['visitor-balloon-red', 'visitor-balloon-blue', 'visitor-balloon-gold'], friend: 'raccoon', zh: ['气球', '小浣熊'] },
+  beach: { name: 'seagull', art: ['visitor-seagull'], friend: 'seal', zh: ['海鸥', '小海豹'] },
+  snow: { name: 'snowflake', art: ['visitor-snowflake'], friend: 'penguin', zh: ['雪花', '小企鹅'] },
+  zoo: { name: 'parrot', art: ['visitor-parrot'], friend: 'giraffe', zh: ['鹦鹉', '长颈鹿'] },
+  kitchen: { name: 'cupcake', art: ['visitor-cupcake'], friend: 'hamster', zh: ['杯子蛋糕', '小仓鼠'] },
+  toys: { name: 'bubble', art: ['visitor-bubble'], friend: 'dinosaur', zh: ['泡泡', '小恐龙'] },
+  home: { name: 'paper plane', art: ['visitor-paperplane'], friend: 'kangaroo', zh: ['纸飞机', '袋鼠'] },
+  sky: { name: 'little cloud', art: ['visitor-cloud'], friend: 'unicorn', zh: ['小云朵', '独角兽'] },
+  garden: { name: 'dragonfly', art: ['visitor-dragonfly'], friend: 'snail', zh: ['蜻蜓', '小蜗牛'] },
+  reef: { name: 'little fish', art: ['visitor-fish-coral', 'visitor-fish-gold'], friend: 'seahorse', zh: ['小鱼', '小海马'] },
+  castle: { name: 'dove', art: ['visitor-dove'], friend: 'dragon', zh: ['白鸽', '小飞龙'] },
+  hugs: { name: 'little heart', art: ['visitor-heart'], friend: 'koala', zh: ['小爱心', '考拉'] },
+  room: { name: 'little moon', art: ['visitor-moon'], friend: 'sloth', zh: ['小月亮', '树懒'] },
 };
 const FRIENDS = GROWS.map(id => GUESTS[id].friend);
 ISLANDS.forEach((x, i) => { x.i = i; x.page = Math.floor(i / PAGE); });

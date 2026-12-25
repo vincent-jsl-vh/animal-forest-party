@@ -57,14 +57,16 @@ function moodArt(f, mood) {
     ${mood === 'sad' ? `<g class="tear">${drop(lx - 3, ly + 13, 1.05)}</g>` : wide ? drop(rx + 36, ry - 34, 1.1) : ''}</g>`;
 }
 // `worn` is a list of clothes; only the bear has them.
+// Clothes to put on: "hat", or "hat-blue" for one in another colour.
 const WEAR_ORDER = ['coat', 'shoes', 'bag', 'scarf', 'mailbag'];
-const worn1 = c => image(`wear-${c}`, 345, 445, `worn worn-${c}`, 0, -40);
+const worn1 = c => image(`wear-${c}`, 345, 445, `worn worn-${c.split('-')[0]}`, 0, -40);
 // Party hats, nightcaps and the postman's cap fit every animal: [middle, top] of its head, in the 345 x 405 picture.
 const HEAD_TOP = { bear: [160, 66], cat: [160, 74], dog: [160, 72], rabbit: [160, 104], duck: [124, 74], pig: [160, 66], cow: [160, 60], sheep: [160, 66], horse: [160, 60], hen: [124, 62], lion: [160, 46], monkey: [160, 58], elephant: [160, 62], panda: [160, 66], zebra: [158, 62] };
 const TOPS = { partyhat: [92, 110, 22], nightcap: [168, 146, 44], postcap: [142, 98, 34] };     // width, height, how deep it sits
 const onTop = (id, c) => { const [x, y] = HEAD_TOP[id], [w, h, deep] = TOPS[c]; return image(c, w, h, 'cap', x - w * (c === 'nightcap' ? 0.44 : 0.5), y - h + deep); };
 // `kin` dresses the bear as a member of its family; the baby is the same bear, smaller.
 function creature(id, worn = [], kin = '', mood = '') {
+  const isOn = c => worn.find(w => w.split('-')[0] === c), hat = isOn('hat');
   const f = FACES[id], arcs = up => f.at.map(([x, y]) => line(up ? `M${x - 10} ${y + 4}q10-14 20 0` : `M${x - 10} ${y - 2}q10 10 20 0`, f.lash || INK, 4.6)).join('');
   const kinArt = part => (kin && !(kin === 'pajama' && part === 'head') ? image(`kin-${kin}-${part}`, 345, 445, '', 0, -40) : '');
   let mouth;
@@ -75,8 +77,8 @@ function creature(id, worn = [], kin = '', mood = '') {
     mouth = `<g class="m-smile">${line(f.smile, INK, 3.8)}${f.tongue ? shape(f.tongue, '#dd736a') : ''}</g>
       <g class="m-open">${shape(`M${x - w} ${y}q${w} 7 ${2 * w} 0 0 ${w * 1.5}-${w} ${w * 1.5}t-${w}-${w * 1.5}z`, '#87362a')}${oval(x, y + w * 1.05, w * 0.55, w * 0.32, '#dd7d70')}</g>`;
   }
-  const art = svg(345, 405, `${image(`${id}-body`, 345, 405)}${id === 'bear' ? image('bear-arm', 345, 405, 'arm') + image('bear-armup', 345, 405, 'armup') : ''}${WEAR_ORDER.filter(c => worn.includes(c)).map(worn1).join('')}${kinArt('body')}
-    <g class="head">${image(`${id}-head`, 345, 405)}${worn.includes('hat') ? worn1('hat') : ''}${kinArt('head')}${Object.keys(TOPS).filter(c => worn.includes(c)).map(c => onTop(id, c)).join('')}<g transform="translate(-20 10)">
+  const art = svg(345, 405, `${image(`${id}-body`, 345, 405)}${id === 'bear' ? image('bear-arm', 345, 405, 'arm') + image('bear-armup', 345, 405, 'armup') : ''}${WEAR_ORDER.map(isOn).filter(Boolean).map(worn1).join('')}${kinArt('body')}
+    <g class="head">${image(`${id}-head`, 345, 405)}${hat ? worn1(hat) : ''}${kinArt('head')}${Object.keys(TOPS).filter(c => worn.includes(c)).map(c => onTop(id, c)).join('')}<g transform="translate(-20 10)">
       <g class="e-open">${f.at.map(([x, y]) => f.eye(x, y)).join('')}${f.lids ? line(f.lids, INK, 3.4) : ''}</g>
       <g class="e-happy">${arcs(true)}</g><g class="e-sleep">${arcs(false)}</g>${mouth}${mood ? moodArt(f, mood) : ''}</g></g>`, `creature c-${id}`);
   return kin === 'baby' ? art.replace('0 0 345 405', '-62 -133 469 551') : art;
@@ -109,7 +111,8 @@ const EXTRA = {
 };
 const ACTOR = { jump: 'rabbit', run: 'dog', dance: 'duck', sleep: 'bear', eat: 'cat' };
 const MOOD = { jump: 'is-happy', dance: 'is-happy', sleep: 'is-sleepy', eat: 'is-chewing' };
-const actArt = (w, a = ACTOR[w], worn = []) => `<span class="act act-${w} ${MOOD[w] || ''}"><span class="mover">${ANIMAL_ART[a](worn)}</span>${EXTRA[w]()}</span>`;
+const acting = (w, inner) => `<span class="act act-${w} ${MOOD[w] || ''}"><span class="mover">${inner}</span>${EXTRA[w]()}</span>`;
+const actArt = (w, a = ACTOR[w], worn = []) => acting(w, ANIMAL_ART[a](worn));
 
 // Feelings: a big face for the word card, the whole animal in the hug house.
 const FEEL_FACE = { happy: 'is-happy is-open', sleepy: 'is-yawning' };
@@ -125,11 +128,16 @@ const LISTEN_ART = () => creature('bear').replace('0 0 345 405', '20 22 330 262'
 const FILE = { 'ice cream': 'icecream', moon: 'crescent', cloud: 'cloudy', heart: 'pinkheart' };      // words whose picture has another name
 // Things that exist in all five colours and unpainted ("car-blue", "car-plain"), with the colour of their usual picture.
 const DYED = { car: 'red', bus: 'yellow', boat: 'blue', hat: 'red', coat: 'blue', scarf: 'green', shoes: 'red', bag: 'purple', cup: 'yellow', chair: '', bed: '', apple: 'red', banana: 'yellow', strawberry: 'red' };
-const dyed = (w, c) => pic(DYED[w] === c ? w : `${w}-${c}`);
-// The picture of two words: a painted thing, that many animals, an animal with that feeling.
+// The same for toys and shapes. They belong to the games of the later stars only, the mixing machine does not make them.
+const PAINTED = { ...DYED, ball: '', doll: 'purple', robot: '', kite: '', 'yo-yo': 'red', circle: 'red', square: 'blue', triangle: 'green', heart: '', diamond: 'purple' };
+const dyed = (w, c) => pic(PAINTED[w] === c ? w : `${w}-${c}`);
+const wearing = text => { const [c, w] = partsOf(text); return DYED[w] === c ? w : `${w}-${c}`; };           // "blue hat" -> what `creature` puts on
+// The picture of two words: a painted thing (or nose), that many animals, something big or small, an animal that does or feels something.
 function pairArt(a, b) {
   switch (kindOf(a)) {
-    case 'color': return dyed(b, a);
+    case 'color': return kindOf(b) === 'body' ? `<span class="tinted">${pic(b)}${pic(`dab-${a}`)}</span>` : dyed(b, a);
+    case 'size': return `<span class="sized sized-${a}">${wordArt(b)}</span>`;
+    case 'doing': return actArt(DOING[a], b);
     case 'number': return `<span class="herd h${numberValue(a)}">${`<b class="mate">${wordArt(b)}</b>`.repeat(numberValue(a))}</span>`;
     default: return feelArt(a, b);
   }
@@ -243,10 +251,13 @@ const Pictures = {
     'bg-home', 'pane', 'frame', 'heart', ...FAMILY.flatMap(k => [`kin-${k}-body`, `kin-${k}-head`]), 'bg-sky', 'crescent', 'cloudy', 'rain', 'map-concert', 'bg-concert', 'podium', 'drum', 'guitar', 'trumpet', 'piano', 'bells',
     'bg-valley', 'map-garden', 'map-reef', 'map-castle', 'map-hugs', 'map-room', 'bg-garden', 'mound', 'basket', ...VEGGIES, 'bg-reef', 'sub', ...SEA,
     'bg-castle', 'castle', ...SHAPES.map(w => FILE[w] || w), 'bg-hugs', 'bg-room', ...BEDROOM, 'map-pajama', 'bg-pajama', 'tent', 'nightcap', 'kin-pajama-body', ...COLORS.map(c => `lamp-${c}`),
-    ...GROWS.flatMap(k => [`map-${k}-2`, `map-${k}-3`]), 'sprout', ...GROWS.flatMap(k => [...GUESTS[k].art, `friend-${GUESTS[k].friend}`]),
     'map-play', 'bg-stage', 'bg-stagetall', 'mixer', 'horn', 'popbook', ...COLORS.map(c => `pot-${c}`), 'gift-red', 'gift-green',
     'bg-mail', 'postcap', 'wear-mailbag', 'letterback', ...COLORS.flatMap(c => [`letterfront-${c}`, `letterflap-${c}`]),
     ...Object.keys(DYED).flatMap(w => [...COLORS, 'plain'].filter(c => c !== DYED[w]).map(c => `${w}-${c}`))],
+  // Islands that grow need these; nobody downloads them before the first five islands are finished.
+  grown: ['sprout', ...GROWS.flatMap(k => [`map-${k}-2`, `map-${k}-3`, ...GUESTS[k].art, `friend-${GUESTS[k].friend}`]),
+    ...Object.keys(PAINTED).filter(w => !(w in DYED)).flatMap(w => COLORS.filter(c => c !== PAINTED[w]).map(c => `${w}-${c}`)),
+    ...CLOTHES.flatMap(w => COLORS.filter(c => c !== DYED[w]).map(c => `wear-${w}-${c}`)), ...COLORS.map(c => `dab-${c}`), 'bowl'],
   have: new Set(), coming: new Map(),
   // Every picture is asked for once, and nobody waits longer than 6 seconds for it.
   fetch(url) {
@@ -264,6 +275,6 @@ const Pictures = {
   },
   async start() {
     await Promise.race([Promise.all(this.first.map(n => this.load(n))), sleep(8000)]);
-    (async () => { for (const n of this.rest) await this.load(n); })();    // one by one, behind the title page
+    (async () => { for (const n of [...this.rest, ...(Store.mapDone(0) ? this.grown : [])]) await this.load(n); })();    // one by one, behind the title page
   },
 };

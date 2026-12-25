@@ -121,10 +121,11 @@ async function growUp(sc, key, prizes, next = 'map') {
 
 /* ---------- the frame of a star game ---------- */
 // `n` items out of a list, only with words the child knows; up to two of them bring words from later maps.
-const FIRST_MAP = [...ANIMALS, ...FRUITS, ...COLORS, ...NUMBERS];
-const wordsIn = item => [].concat(item).flatMap(partsOf).filter(w => KIND[w]);
-function pickItems(pool, n) {
-  const known = shuffle(pool.filter(item => wordsIn(item).every(w => FIRST_MAP.includes(w) || Store.knows(w)))), late = item => !wordsIn(item).every(w => FIRST_MAP.includes(w));
+// Words of the first `page` + 1 maps: whoever plays a star game there has met them all.
+const wordsUpTo = page => GROUPS.filter(g => (ISLANDS.find(x => x.id === g.from) || { page: 9 }).page <= page).flatMap(g => g.words);
+const wordsIn = item => [].concat(item).flatMap(partsOf).map(w => DOING[w] || w).filter(w => KIND[w]);
+function pickItems(pool, n, page = 0) {
+  const met = wordsUpTo(page), late = item => !wordsIn(item).every(w => met.includes(w)), known = shuffle(pool.filter(item => !late(item) || wordsIn(item).every(w => Store.knows(w))));
   return shuffle([...known.filter(late).slice(0, 2), ...known.filter(x => !late(x))].slice(0, n));
 }
 // An unfinished run goes on where it stopped, as long as its items still exist.
@@ -136,7 +137,7 @@ function starRun(key, pool, plan) {
 // `round(item, {ask, i, run})` plays one question and returns {star, say, prize, clear}:
 // who answers the child, what the child is asked to say, the picture for the tray, and how to tidy up.
 // The child is asked to speak every other round, in a `chatty` game (one with few rounds) every time.
-async function starGame(sc, key, { back, pool, plan = () => pickItems(pool, 5), prize, intro, setup = () => {}, round, outro = async () => {}, chatty = false, next }) {
+async function starGame(sc, key, { back, pool, plan = () => pickItems(pool, 5, ISLANDS.find(x => x.id === key.slice(0, -2)).page), prize, intro, setup = () => {}, round, outro = async () => {}, chatty = false, next }) {
   sc.back.innerHTML = back;
   const id = key.slice(0, -2);
   let quiz = null;
@@ -178,7 +179,7 @@ function twins(all, text, n) {
 // "Two red ones and one blue one": everything is taken as often as it was said, in any order.
 class TakeQuiz extends Quiz {
   constructor(sc, o) {
-    super(sc, { ...o, word: Object.keys(o.need)[0], target: Object.keys(o.need).map(w => o.nodes[w]) });
+    super(sc, { ...o, word: Object.keys(o.need)[0], target: Object.keys(o.need).flatMap(w => o.nodes[w]) });      // one node for a word, or a list
     this.need = { ...o.need }; this.nodes = o.nodes; this.onPart = o.onPart;
   }
   attempt(word, node) {
@@ -189,8 +190,8 @@ class TakeQuiz extends Quiz {
       this.sc.hush();
       if (!this.need[word]) {
         Store.count(word, 'right', ...(this.wrong || this.idle >= 2 ? [] : ['first']));
-        node.classList.remove('glow');
-        this.targets = left.map(w => this.nodes[w]);
+        [].concat(this.nodes[word]).forEach(n => n.classList.remove('glow'));
+        this.targets = left.flatMap(w => this.nodes[w]);
       }
       this.word = left[0]; this.wrong = this.idle = 0;
       Sfx.pop();
@@ -204,3 +205,50 @@ class TakeQuiz extends Quiz {
     return true;
   }
 }
+
+// "First jump, then run!": the second one counts only after the first.
+class StepQuiz extends Quiz {
+  constructor(sc, o) {
+    super(sc, { ...o, word: o.steps[0], target: o.nodes[0] });
+    this.then = { word: o.steps[1], node: o.nodes[1] }; this.onPart = o.onPart;
+    Store.count(o.steps[1], 'heard');
+  }
+  attempt(word, node) {
+    if (this.over || this.asleep || Pause.n || word !== this.word || !this.then) {
+      const right = super.attempt(word, node);
+      if (right) this.onPart(word, node);
+      return right;
+    }
+    this.sc.hush();
+    Store.count(word, 'right', ...(this.wrong || this.idle >= 2 ? [] : ['first']));
+    node.classList.remove('glow');
+    this.word = this.then.word; this.targets = [this.then.node]; this.then = null;
+    this.wrong = this.idle = 0;
+    Sfx.pop();
+    this.onPart(word, node);
+    this.nudgeLater();
+    return true;
+  }
+}
+
+/* ---------- the usual ways to ask ---------- */
+// One right picture among others. They stand in `place` (a class of the island), each is an `item`.
+async function chooseOne(sc, ask, { place, item, all, right, art, lines, again = lines, wrongLine }) {
+  const box = sc.add(el('div', `${place} n${all.length}`));
+  let quiz;
+  const nodes = all.map((x, k) => {
+    const b = sc.add(button(item, art(x, k), x), box);
+    b.style.setProperty('--i', k);
+    b.onclick = () => quiz.attempt(x, b);
+    return b;
+  });
+  const target = nodes[all.indexOf(right)];
+  quiz = new Quiz(sc, { word: right, target, lines, again, wrongLine });
+  await ask(quiz, target);
+  box.classList.add('chosen'); target.classList.add('picked');
+  return { box, nodes, target };
+}
+// What was touched instead: only single words are named, for the rest the sentence comes once more.
+const nameIt = w => (KIND[w] ? `${cap(w)}!` : () => {});
+// The right one first, then up to `n` in all of the others, all of them different; mixed.
+const among = (right, others, n) => shuffle([right, ...new Set(others.filter(x => x !== right))].slice(0, n));

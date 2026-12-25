@@ -6,6 +6,16 @@ const SEA_SAYS = {
   octopus: ['Wiggle, wiggle, wiggle!'], dolphin: ['Jump, dolphin, jump!'],
 };
 
+// The submarine goes to the animal: beside it, or below it when there is no room.
+async function diveTo(sc, sub, target) {
+  const a = target.getBoundingClientRect(), s = sub.getBoundingClientRect(), r = sc.root.getBoundingClientRect();
+  const beside = a.right + s.width * 0.95 < r.right;
+  const x = beside ? a.right - s.width * 0.05 : Math.min(a.left, r.right - s.width), y = beside ? a.top + a.height * 0.2 : a.bottom - s.height * 0.05;
+  sub.style.translate = `${x - s.left}px ${Math.min(y, r.bottom - s.height) - s.top}px`;
+  Sfx.whoosh(); [0, 1, 2, 3].forEach(i => setTimeout(() => sc.alive && Sfx.bubble(i), 200 + i * 230));
+  await sc.wait(1200);
+}
+
 Scenes.reef = async sc => {
   sc.back.innerHTML = SCENERY.reef();
   let quiz = null;
@@ -39,14 +49,8 @@ Scenes.reef = async sc => {
     await quiz.ask();
     if (stopHand) stopHand();
 
-    // The submarine goes to the animal: beside it, or below it when there is no room.
     shoal.classList.add('chosen'); target.classList.add('picked');
-    const a = target.getBoundingClientRect(), s = sub.getBoundingClientRect(), r = sc.root.getBoundingClientRect();
-    const beside = a.right + s.width * 0.95 < r.right;
-    const x = beside ? a.right - s.width * 0.05 : Math.min(a.left, r.right - s.width), y = beside ? a.top + a.height * 0.2 : a.bottom - s.height * 0.05;
-    sub.style.translate = `${x - s.left}px ${Math.min(y, r.bottom - s.height) - s.top}px`;
-    Sfx.whoosh(); [0, 1, 2, 3].forEach(i => setTimeout(() => sc.alive && Sfx.bubble(i), 200 + i * 230));
-    await sc.wait(1200);
+    await diveTo(sc, sub, target);
     target.classList.add(`s-${word}`);
     Sfx.sea(word); Confetti.burst(16);
     await sc.lines([`Yes! ${cap(word)}!`, ...SEA_SAYS[word]]);

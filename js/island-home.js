@@ -3,6 +3,15 @@
 
 const CALL = { mom: 'Mom', dad: 'Dad', baby: 'the baby', grandma: 'Grandma', grandpa: 'Grandpa' };
 
+// Somebody at a window, and little hearts that rise from somebody.
+const windowArt = (inner, i) => `<span class="room">${pic('pane')}<span class="kin" style="--i:${i}">${inner}</span></span>${pic('frame')}`;
+function hearts(sc, node) {
+  for (let i = 0; i < 7; i++) {
+    const h = sc.add(el('span', 'love', pic('heart')), node);
+    h.style.cssText = `left:${10 + Math.random() * 80}%;animation-delay:${i * 0.22}s;--sway:${(Math.random() - 0.5) * 60}%`;
+  }
+}
+
 Scenes.home = async sc => {
   sc.back.innerHTML = SCENERY.home();
   let quiz = null;
@@ -17,7 +26,7 @@ Scenes.home = async sc => {
     const options = shuffle([word, ...others(FAMILY, word, n - 1)]);
     const wall = sc.add(el('div', `windows n${n}`));
     const nodes = options.map((w, i) => {
-      const b = button('casement', `<span class="room">${pic('pane')}<span class="kin" style="--i:${i}">${wordArt(w)}</span></span>${pic('frame')}`, w);
+      const b = button('casement', windowArt(wordArt(w), i), w);
       wall.append(b);
       b.onclick = () => quiz.attempt(w, b);
       return b;
@@ -34,10 +43,7 @@ Scenes.home = async sc => {
     if (stopHand) stopHand();
 
     wall.classList.add('chosen'); target.classList.add('picked', 'is-happy');
-    for (let i = 0; i < 7; i++) {
-      const h = sc.add(el('span', 'love', pic('heart')), target);
-      h.style.cssText = `left:${10 + Math.random() * 80}%;animation-delay:${i * 0.22}s;--sway:${(Math.random() - 0.5) * 60}%`;
-    }
+    hearts(sc, target);
     Sfx.sparkle(); hop($('.kin', target), 10);
     await sc.lines([word === 'baby' ? 'Hello, baby!' : `Hello, ${who}!`, 'I love you!']);
     await yourTurn(sc, word, run.i, target);

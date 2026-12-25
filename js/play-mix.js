@@ -36,19 +36,20 @@ const thatWas = w => (['color', 'number'].includes(kindOf(w)) ? `That's ${w}.` :
 // A question with two answers. Each one is counted for itself.
 class PairQuiz extends Quiz {
   constructor(sc, o) {
-    super(sc, { ...o, word: o.pair[0], target: o.nodes });
+    super(sc, { ...o, word: o.pair[0], target: o.nodes.flat() });                 // a node may also be a list (two ears)
     this.open = new Map(o.pair.map((w, i) => [w, o.nodes[i]]));
     this.onPart = o.onPart;
     Store.count(o.pair[1], 'heard');
   }
   attempt(word, node) {
     if (this.over || this.asleep || Pause.n || !this.open.has(word)) return super.attempt(word, node);
+    const done = [].concat(this.open.get(word));
     this.open.delete(word);
     if (this.open.size) {
       this.sc.hush();
       Store.count(word, 'right', ...(this.wrong || this.idle >= 2 ? [] : ['first']));
-      node.classList.remove('glow');
-      this.targets = [...this.open.values()]; this.word = [...this.open.keys()][0];
+      done.forEach(n => n.classList.remove('glow'));
+      this.targets = [...this.open.values()].flat(); this.word = [...this.open.keys()][0];
       this.wrong = this.idle = 0;
       Sfx.pop();
       this.onPart(word, node);

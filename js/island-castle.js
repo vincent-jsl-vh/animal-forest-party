@@ -4,6 +4,10 @@
 // Where the windows are in the 640 x 560 picture: centre and size, the same as HOLES in tools/gouache-valley.js.
 const WINDOWS = { circle: [320, 134, 104], square: [118, 268, 92], triangle: [522, 268, 96], heart: [232, 300, 92], diamond: [410, 300, 96] };
 
+const castleFort = (sc, table) => sc.add(button('fort', pic('castle') + SHAPES.map(w => `<span class="hole h-${w}" style="--x:${WINDOWS[w][0]};--y:${WINDOWS[w][1]};--s:${WINDOWS[w][2]}"></span>`).join(''), 'castle'), table);
+// `text` may have a colour: "blue circle".
+const lightWindow = (fort, text) => { const h = $(`.h-${partsOf(text).pop()}`, fort); h.innerHTML = wordArt(text); h.classList.add('on'); return h; };
+
 Scenes.castle = async sc => {
   sc.back.innerHTML = SCENERY.castle();
   let quiz = null;
@@ -14,8 +18,7 @@ Scenes.castle = async sc => {
   await meet(sc, 'castle', SHAPES);
 
   const table = sc.add(el('div', 'table'));
-  const fort = sc.add(button('fort', pic('castle') + SHAPES.map(w => `<span class="hole h-${w}" style="--x:${WINDOWS[w][0]};--y:${WINDOWS[w][1]};--s:${WINDOWS[w][2]}"></span>`).join(''), 'castle'), table);
-  const light = w => { const h = $(`.h-${w}`, fort); h.innerHTML = wordArt(w); h.classList.add('on'); return h; };
+  const fort = castleFort(sc, table), light = w => lightWindow(fort, w);
   run.list.slice(0, run.i).forEach(light);
   if (run.i === 0) await sc.lines(['Look! A castle!', 'It needs some windows!']);
 
