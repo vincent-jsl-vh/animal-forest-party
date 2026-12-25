@@ -9,6 +9,31 @@ const DO_IT = {
   eat: ["Mmm! Let's eat!", 'Eat, eat! Yum, yum!'],
 };
 
+// Three friends on the sand do it, and the child does it with them. `words` come one after the other.
+async function doTogether(sc, words, star, invite = DO_IT[words[0]][0]) {
+  const pals = shuffle(ANIMALS.filter(a => a !== star)), troupe = sc.add(el('div', 'sand troupe'));
+  for (const [k, word] of words.entries()) {
+    troupe.innerHTML = [pals[0], star, pals[1]].map(a => `<div class="actor">${actArt(word, a)}</div>`).join('');
+    if (!k) await sc.lines([invite]);
+    let beat = 0;
+    const drum = setInterval(() => {
+      if (Pause.n || !sc.alive) return;
+      if (word === 'sleep') { if (beat % 4 === 0) Sfx.yawn(); }
+      else if (word === 'eat') { if (beat % 2 === 0) Sfx.crunch(); }
+      else Sfx.marimba([392, 523, 659, 523][beat % 4], 0, 0.24);
+      beat++;
+    }, 420);
+    sc.ending.push(() => clearInterval(drum));
+    await sc.wait(900);
+    await sc.lines([DO_IT[word][1]]);
+    await sc.wait(1300);
+    clearInterval(drum);
+  }
+  Sfx.good();
+  await sc.lines(['Great job!']);
+  return troupe;
+}
+
 Scenes.beach = async sc => {
   sc.back.innerHTML = SCENERY.beach();
   let quiz = null;
@@ -44,24 +69,7 @@ Scenes.beach = async sc => {
     Confetti.burst(20);
     await sc.lines([`Yes! ${cap(word)}!`]);
     sand.remove();
-    const troupe = sc.add(el('div', 'sand troupe', [actors.find(a => a !== star), star, actors.filter(a => a !== star)[1]].map(a => `<div class="actor">${actArt(word, a)}</div>`).join('')));
-    const [ask, chant] = DO_IT[word];
-    await sc.lines([ask]);
-    let beat = 0;
-    const drum = setInterval(() => {
-      if (Pause.n || !sc.alive) return;
-      if (word === 'sleep') { if (beat % 4 === 0) Sfx.yawn(); }
-      else if (word === 'eat') { if (beat % 2 === 0) Sfx.crunch(); }
-      else Sfx.marimba([392, 523, 659, 523][beat % 4], 0, 0.24);
-      beat++;
-    }, 420);
-    sc.ending.push(() => clearInterval(drum));
-    await sc.wait(900);
-    await sc.lines([chant]);
-    await sc.wait(1300);
-    clearInterval(drum);
-    Sfx.good();
-    await sc.lines(['Great job!']);
+    const troupe = await doTogether(sc, [word], star);
     await yourTurn(sc, word, run.i, troupe.children[1]);
     await fly(sc, wordArt(word), troupe.children[1], tray.slot(run.i));
     tray.fill(run.i, word); Sfx.sparkle();

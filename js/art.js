@@ -3,12 +3,24 @@
 // Faces, lights and other moving parts are small SVG layers on top of the paint.
 
 const IMG = n => `img/${n}.webp`;
-const pic = (n, cls = '') => `<img class="art ${cls}" src="${IMG(n)}" alt="" draggable="false">`;
+const pic = (n, cls = '') => { const d = dyeOf(n); return d ? svg(d.w, d.h, dyedImage(d, n, d.w, d.h), cls) : `<img class="art ${cls}" src="${IMG(n)}" alt="" draggable="false">`; };
 const svg = (w, h, inner, cls = '') => `<svg class="art ${cls}" viewBox="0 0 ${w} ${h}" aria-hidden="true" focusable="false">${inner}</svg>`;
-const image = (n, w, h, cls = '', x = 0, y = 0) => `<image class="${cls}" href="${IMG(n)}" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
+const plainImage = (n, w, h, cls, x, y, more = '') => `<image class="${cls}" href="${IMG(n)}" x="${x}" y="${y}" width="${w}" height="${h}"${more}/>`;
+const image = (n, w, h, cls = '', x = 0, y = 0) => { const d = dyeOf(n); return d ? `<g class="${cls}">${dyedImage(d, n, w, h, x, y)}</g>` : plainImage(n, w, h, cls, x, y); };
 const line = (d, c, w = 4, o = 1) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" opacity="${o}"/>`;
 const shape = (d, c, o = 1) => `<path d="${d}" fill="${c}" opacity="${o}"/>`;
 const oval = (x, y, rx, ry, c, o = 1, extra = '') => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}" opacity="${o}" ${extra}/>`;
+
+// "car-blue" and "wear-hat-green" are not stored: one picture is recoloured on screen by a filter (js/dyes.js), with the
+// parts that keep their colour on top. A filter also works when the page is opened by a double click, a canvas does not.
+function dyeOf(n) {
+  const at = n.lastIndexOf('-'), d = at > 0 && DYES[n.slice(0, at)], k = n.slice(at + 1);
+  return d && d.to[k] ? { w: d.w, h: d.h, from: d.from, keep: d.keep && d.keep.includes(k) ? `${n.slice(0, at)}-keep` : '' } : null;
+}
+const dyedImage = (d, n, w, h, x = 0, y = 0) => plainImage(d.from, w, h, '', x, y, ` filter="url(#dye-${n})"`) + (d.keep ? plainImage(d.keep, w, h, '', x, y) : '');
+const picturesOf = n => { const d = dyeOf(n); return d ? [d.from, d.keep].filter(Boolean) : [n]; };
+document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${Object.entries(DYES).flatMap(([t, d]) => Object.entries(d.to).map(([k, m]) =>
+  `<filter id="dye-${t}-${k}" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feColorMatrix values="${m.map(([r, g, b, o]) => `${r} ${g} ${b} 0 ${o}`).join(' ')} 0 0 0 1 0"/></filter>`)).join('')}</svg>`);
 
 const INK = '#33261f';
 const PAINT = {
@@ -57,14 +69,25 @@ function moodArt(f, mood) {
     ${mood === 'sad' ? `<g class="tear">${drop(lx - 3, ly + 13, 1.05)}</g>` : wide ? drop(rx + 36, ry - 34, 1.1) : ''}</g>`;
 }
 // `worn` is a list of clothes; only the bear has them.
+// Clothes to put on: "hat", or "hat-blue" for one in another colour.
 const WEAR_ORDER = ['coat', 'shoes', 'bag', 'scarf', 'mailbag'];
-const worn1 = c => image(`wear-${c}`, 345, 445, `worn worn-${c}`, 0, -40);
-// Party hats, nightcaps and the postman's cap fit every animal: [middle, top] of its head, in the 345 x 405 picture.
+const worn1 = (c, x = 0, y = 0) => image(`wear-${c}`, 345, 445, `worn worn-${c.split('-')[0]}`, x, y - 40);
+// The shoes are drawn for feet as far apart as the bear's. Cat, dog and rabbit have theirs in the middle, so each shoe
+// is put there by itself: [size, where the left heel ends, where the right heel begins].
+const FEET = { cat: [0.86, 160, 161], dog: [0.86, 160, 161], rabbit: [0.9, 161, 163] };
+function shoesOn(id, c) {
+  if (!FEET[id]) return worn1(c);
+  const [k, left, right] = FEET[id], one = (from, x) => `<svg x="${x}" y="${401 - 61 * k}" width="${118 * k}" height="${66 * k}" viewBox="${from} 340 118 66">${image(`wear-${c}`, 345, 445, '', 0, -40)}</svg>`;
+  return `<g class="worn worn-shoes">${one(8, left - 114 * k)}${one(221, right - 4 * k)}</g>`;
+}
+// Hats and caps fit every animal: [middle, top] of its head, in the 345 x 405 picture. The woolly hat is drawn for the bear.
 const HEAD_TOP = { bear: [160, 66], cat: [160, 74], dog: [160, 72], rabbit: [160, 104], duck: [124, 74], pig: [160, 66], cow: [160, 60], sheep: [160, 66], horse: [160, 60], hen: [124, 62], lion: [160, 46], monkey: [160, 58], elephant: [160, 62], panda: [160, 66], zebra: [158, 62] };
 const TOPS = { partyhat: [92, 110, 22], nightcap: [168, 146, 44], postcap: [142, 98, 34] };     // width, height, how deep it sits
+const hatOn = (id, hat) => worn1(hat, HEAD_TOP[id][0] - HEAD_TOP.bear[0], HEAD_TOP[id][1] - HEAD_TOP.bear[1]);
 const onTop = (id, c) => { const [x, y] = HEAD_TOP[id], [w, h, deep] = TOPS[c]; return image(c, w, h, 'cap', x - w * (c === 'nightcap' ? 0.44 : 0.5), y - h + deep); };
 // `kin` dresses the bear as a member of its family; the baby is the same bear, smaller.
 function creature(id, worn = [], kin = '', mood = '') {
+  const isOn = c => worn.find(w => w.split('-')[0] === c), hat = isOn('hat');
   const f = FACES[id], arcs = up => f.at.map(([x, y]) => line(up ? `M${x - 10} ${y + 4}q10-14 20 0` : `M${x - 10} ${y - 2}q10 10 20 0`, f.lash || INK, 4.6)).join('');
   const kinArt = part => (kin && !(kin === 'pajama' && part === 'head') ? image(`kin-${kin}-${part}`, 345, 445, '', 0, -40) : '');
   let mouth;
@@ -75,8 +98,8 @@ function creature(id, worn = [], kin = '', mood = '') {
     mouth = `<g class="m-smile">${line(f.smile, INK, 3.8)}${f.tongue ? shape(f.tongue, '#dd736a') : ''}</g>
       <g class="m-open">${shape(`M${x - w} ${y}q${w} 7 ${2 * w} 0 0 ${w * 1.5}-${w} ${w * 1.5}t-${w}-${w * 1.5}z`, '#87362a')}${oval(x, y + w * 1.05, w * 0.55, w * 0.32, '#dd7d70')}</g>`;
   }
-  const art = svg(345, 405, `${image(`${id}-body`, 345, 405)}${id === 'bear' ? image('bear-arm', 345, 405, 'arm') + image('bear-armup', 345, 405, 'armup') : ''}${WEAR_ORDER.filter(c => worn.includes(c)).map(worn1).join('')}${kinArt('body')}
-    <g class="head">${image(`${id}-head`, 345, 405)}${worn.includes('hat') ? worn1('hat') : ''}${kinArt('head')}${Object.keys(TOPS).filter(c => worn.includes(c)).map(c => onTop(id, c)).join('')}<g transform="translate(-20 10)">
+  const art = svg(345, 405, `${image(`${id}-body`, 345, 405)}${id === 'bear' ? image('bear-arm', 345, 405, 'arm') + image('bear-armup', 345, 405, 'armup') : ''}${WEAR_ORDER.map(isOn).filter(Boolean).map(c => (c.startsWith('shoes') ? shoesOn(id, c) : worn1(c))).join('')}${kinArt('body')}
+    <g class="head">${image(`${id}-head`, 345, 405)}${hat ? hatOn(id, hat) : ''}${kinArt('head')}${Object.keys(TOPS).filter(c => worn.includes(c)).map(c => onTop(id, c)).join('')}<g transform="translate(-20 10)">
       <g class="e-open">${f.at.map(([x, y]) => f.eye(x, y)).join('')}${f.lids ? line(f.lids, INK, 3.4) : ''}</g>
       <g class="e-happy">${arcs(true)}</g><g class="e-sleep">${arcs(false)}</g>${mouth}${mood ? moodArt(f, mood) : ''}</g></g>`, `creature c-${id}`);
   return kin === 'baby' ? art.replace('0 0 345 405', '-62 -133 469 551') : art;
@@ -109,7 +132,8 @@ const EXTRA = {
 };
 const ACTOR = { jump: 'rabbit', run: 'dog', dance: 'duck', sleep: 'bear', eat: 'cat' };
 const MOOD = { jump: 'is-happy', dance: 'is-happy', sleep: 'is-sleepy', eat: 'is-chewing' };
-const actArt = (w, a = ACTOR[w], worn = []) => `<span class="act act-${w} ${MOOD[w] || ''}"><span class="mover">${ANIMAL_ART[a](worn)}</span>${EXTRA[w]()}</span>`;
+const acting = (w, inner) => `<span class="act act-${w} ${MOOD[w] || ''}"><span class="mover">${inner}</span>${EXTRA[w]()}</span>`;
+const actArt = (w, a = ACTOR[w], worn = []) => acting(w, ANIMAL_ART[a](worn));
 
 // Feelings: a big face for the word card, the whole animal in the hug house.
 const FEEL_FACE = { happy: 'is-happy is-open', sleepy: 'is-yawning' };
@@ -125,11 +149,16 @@ const LISTEN_ART = () => creature('bear').replace('0 0 345 405', '20 22 330 262'
 const FILE = { 'ice cream': 'icecream', moon: 'crescent', cloud: 'cloudy', heart: 'pinkheart' };      // words whose picture has another name
 // Things that exist in all five colours and unpainted ("car-blue", "car-plain"), with the colour of their usual picture.
 const DYED = { car: 'red', bus: 'yellow', boat: 'blue', hat: 'red', coat: 'blue', scarf: 'green', shoes: 'red', bag: 'purple', cup: 'yellow', chair: '', bed: '', apple: 'red', banana: 'yellow', strawberry: 'red' };
-const dyed = (w, c) => pic(DYED[w] === c ? w : `${w}-${c}`);
-// The picture of two words: a painted thing, that many animals, an animal with that feeling.
+// The same for toys and shapes. They belong to the games of the later stars only, the mixing machine does not make them.
+const PAINTED = { ...DYED, ball: '', doll: 'purple', robot: '', kite: '', 'yo-yo': 'red', circle: 'red', square: 'blue', triangle: 'green', heart: '', diamond: 'purple' };
+const dyed = (w, c) => pic(PAINTED[w] === c ? w : `${w}-${c}`);
+const wearing = text => { const [c, w] = partsOf(text); return DYED[w] === c ? w : `${w}-${c}`; };           // "blue hat" -> what `creature` puts on
+// The picture of two words: a painted thing (or nose), that many animals, something big or small, an animal that does or feels something.
 function pairArt(a, b) {
   switch (kindOf(a)) {
-    case 'color': return dyed(b, a);
+    case 'color': return kindOf(b) === 'body' ? `<span class="tinted">${pic(b)}${pic(`dab-${a}`)}</span>` : dyed(b, a);
+    case 'size': return `<span class="sized sized-${a}">${wordArt(b)}</span>`;
+    case 'doing': return actArt(DOING[a], b);
     case 'number': return `<span class="herd h${numberValue(a)}">${`<b class="mate">${wordArt(b)}</b>`.repeat(numberValue(a))}</span>`;
     default: return feelArt(a, b);
   }
@@ -173,7 +202,7 @@ const back = (n, extra = '') => `<img class="bg" src="${IMG(`bg-${n}`)}" alt="" 
 const SCENERY = {
   meadow: () => back('meadow', clouds([[8, 14, 15], [48, 8, 11, 1], [63, 25, 9]])),
   picnic: () => back('picnic', clouds([[34, 13, 12], [76, 17, 15, 1]])),
-  stage: () => back('stage', `<img class="bg tall" src="${IMG('bg-stagetall')}" alt="" draggable="false">`),
+  stage: (k = THEATRES[stageAt].stage) => back(k, `<img class="bg tall" src="${IMG(`bg-${k}tall`)}" alt="" draggable="false">`),
   mail: () => back('mail', clouds([[20, 9, 12], [60, 17, 10, 1]])),
   bridge: () => back('bridge', clouds([[8, 13, 13], [70, 10, 15, 1]])),
   cave: () => back('cave', sparks([[33, 27], [44, 16], [59, 24], [69, 37], [28, 48], [73, 58], [50, 30]])),
@@ -204,7 +233,6 @@ const SCENERY = {
   night: () => back('night', sparks([[10, 14], [33, 10], [67, 15], [91, 12], [84, 40], [18, 38]])),
 };
 const MAP_ART = Object.fromEntries(ISLANDS.concat(PARTIES).map(x => [x.id, () => pic(`map-${x.id}`)]));
-MAP_ART.play = () => pic('map-play');
 MAP_ART.party = () => svg(330, 264, `${image('map-party', 330, 264)}<g transform="translate(48 -12) scale(.435)">${houseLights()}</g>`);
 
 /* ---------- written words ---------- */
@@ -243,10 +271,15 @@ const Pictures = {
     'bg-home', 'pane', 'frame', 'heart', ...FAMILY.flatMap(k => [`kin-${k}-body`, `kin-${k}-head`]), 'bg-sky', 'crescent', 'cloudy', 'rain', 'map-concert', 'bg-concert', 'podium', 'drum', 'guitar', 'trumpet', 'piano', 'bells',
     'bg-valley', 'map-garden', 'map-reef', 'map-castle', 'map-hugs', 'map-room', 'bg-garden', 'mound', 'basket', ...VEGGIES, 'bg-reef', 'sub', ...SEA,
     'bg-castle', 'castle', ...SHAPES.map(w => FILE[w] || w), 'bg-hugs', 'bg-room', ...BEDROOM, 'map-pajama', 'bg-pajama', 'tent', 'nightcap', 'kin-pajama-body', ...COLORS.map(c => `lamp-${c}`),
-    ...GROWS.flatMap(k => [`map-${k}-2`, `map-${k}-3`]), 'sprout', ...GROWS.flatMap(k => [...GUESTS[k].art, `friend-${GUESTS[k].friend}`]),
     'map-play', 'bg-stage', 'bg-stagetall', 'mixer', 'horn', 'popbook', ...COLORS.map(c => `pot-${c}`), 'gift-red', 'gift-green',
     'bg-mail', 'postcap', 'wear-mailbag', 'letterback', ...COLORS.flatMap(c => [`letterfront-${c}`, `letterflap-${c}`]),
     ...Object.keys(DYED).flatMap(w => [...COLORS, 'plain'].filter(c => c !== DYED[w]).map(c => `${w}-${c}`))],
+  // Islands that grow need these; nobody downloads them before the first five islands are finished.
+  grown: ['sprout', ...GROWS.flatMap(k => [`map-${k}-2`, `map-${k}-3`, ...GUESTS[k].art, `friend-${GUESTS[k].friend}`]),
+    ...Object.keys(PAINTED).filter(w => !(w in DYED)).flatMap(w => COLORS.filter(c => c !== PAINTED[w]).map(c => `${w}-${c}`)),
+    ...CLOTHES.flatMap(w => COLORS.filter(c => c !== DYED[w]).map(c => `wear-${w}-${c}`)), ...COLORS.map(c => `dab-${c}`), 'bowl'],
+  // The theatres of the later maps, for whoever gets that far.
+  shows: ['map-shore', 'map-tent', 'map-court', 'wardrobe', 'shadowbox', 'puppets', 'bg-shore', 'bg-shoretall', 'rail', 'bg-tent', 'bg-tenttall', 'screen', 'bg-court', 'bg-courttall', 'cross'],
   have: new Set(), coming: new Map(),
   // Every picture is asked for once, and nobody waits longer than 6 seconds for it.
   fetch(url) {
@@ -256,7 +289,7 @@ const Pictures = {
     }
     return this.coming.get(url);
   },
-  load(n) { return this.fetch(IMG(n)); },
+  load(n) { return Promise.all(picturesOf(n).map(p => this.fetch(IMG(p)))); },
   // Resolves when everything drawn inside `root` has arrived; null if it is all here.
   ready(root) {
     const urls = $$('img, image', root).map(n => n.getAttribute('src') || n.getAttribute('href')).filter(u => u && !this.have.has(u));
@@ -264,6 +297,6 @@ const Pictures = {
   },
   async start() {
     await Promise.race([Promise.all(this.first.map(n => this.load(n))), sleep(8000)]);
-    (async () => { for (const n of this.rest) await this.load(n); })();    // one by one, behind the title page
+    (async () => { for (const n of [...this.rest, ...(Store.mapDone(0) ? [...this.shows, ...this.grown] : [])]) await this.load(n); })();    // one by one, behind the title page
   },
 };

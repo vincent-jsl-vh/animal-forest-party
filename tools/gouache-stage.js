@@ -24,12 +24,13 @@ const DYED = {
   banana: { own: 'yellow', paints: ['#efc039', '#c98f22', '#fbdc72'], also: { '#b67d18': 1 } },
   strawberry: { own: 'red', paints: ['#d8443f', '#9f2830', '#f39a8c'], also: { '#8e1f28': 1 } },
 };
-const dyed = (thing, k) => {
-  const { paints, also = {} } = DYED[thing], map = Object.fromEntries(paints.map((p, i) => [p, DYE[k][i]]));
+const recolor = (art, { paints, also = {} }, k) => {
+  const map = Object.fromEntries(paints.map((p, i) => [p, DYE[k][i]]));
   if (k === 'yellow') for (const p of ['#efbf3c', '#e9b53e']) map[p] = map[p] || '#fbf3e1';      // golden locks and stars would vanish
   for (const p in also) map[p] = typeof also[p] === 'number' ? DYE[k][also[p]] : also[p];
-  return ASSETS[thing][4]().replace(/#[0-9a-f]{6}/g, c => map[c] || c);
+  return art.replace(/#[0-9a-f]{6}/g, c => map[c] || c);
 };
+const dyed = (thing, k) => recolor(ASSETS[thing][4](), DYED[thing], k);
 for (const t in DYED) for (const k in DYE) if (k !== DYED[t].own) ASSETS[`${t}-${k}`] = [...ASSETS[t].slice(0, 2), 1.5, .84, () => dyed(t, k)];
 // Presents for the surprise in a story; the blue one is the party decoration.
 for (const k of ['red', 'green']) ASSETS[`gift-${k}`] = [240, 240, 1.7, .86, () => { const m = { '#5f93b8': DYE[k][0], '#37678f': DYE[k][1], '#78a9c9': DYE[k][0], '#2f5f8b': DYE[k][1], '#274f75': DYE[k][3] }; return DECOR.gift().replace(/#[0-9a-f]{6}/g, c => m[c] || c); }];

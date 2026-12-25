@@ -6,6 +6,9 @@ const TRICK = {
   kite: 'Fly, kite, fly!', 'yo-yo': 'Up and down! Up and down!',
 };
 
+const toyBox = (sc, table) => sc.add(button('toybox', `${pic('toyback', 'inside')}<span class="kept"></span>${pic('toybox', 'front')}`, 'toy box'), table);
+const keepIn = (n, words) => { $('.kept', n).innerHTML = [...new Set(words)].map(w => `<i>${wordArt(w)}</i>`).join(''); };
+
 Scenes.toys = async sc => {
   sc.back.innerHTML = SCENERY.toys();
   let quiz = null;
@@ -16,8 +19,8 @@ Scenes.toys = async sc => {
   await meet(sc, 'toys', TOYS);
 
   const table = sc.add(el('div', 'table'));
-  const box = sc.add(button('toybox', `${pic('toyback', 'inside')}<span class="kept"></span>${pic('toybox', 'front')}`, 'toy box'), table);
-  const fill = () => { $('.kept', box).innerHTML = [...new Set(run.list.slice(0, run.i))].map(w => `<i>${wordArt(w)}</i>`).join(''); };
+  const box = toyBox(sc, table);
+  const fill = () => keepIn(box, run.list.slice(0, run.i));
   fill();
   if (run.i === 0) await sc.lines(['Toys, toys, toys!', "Let's clean up!"]);
 

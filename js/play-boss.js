@@ -7,18 +7,10 @@
 const OBEY = {
   action: async (p, w) => {
     p.pose(actArt(w, 'bear', p.worn));
-    let beat = 0;
-    const drum = setInterval(() => {
-      if (Pause.n || !p.sc.alive) return;
-      if (w === 'sleep') { if (beat % 4 === 0) Sfx.yawn(); }
-      else if (w === 'eat') { if (beat % 2 === 0) Sfx.crunch(); }
-      else Sfx.marimba([392, 523, 659, 523][beat % 4], 0, 0.24);
-      beat++;
-    }, 420);
-    p.sc.ending.push(() => clearInterval(drum));
+    const hush = beatOf(p.sc, w);
     await p.sc.lines([`Look! I can ${w}!`, DO_IT[w][1]]);
     await p.sc.wait(500);
-    clearInterval(drum);
+    hush();
   },
   clothes: async (p, w, card) => {
     await fly(p.sc, wordArt(w), card, p.bear, { ms: 620 });
@@ -80,7 +72,7 @@ const soundsLike = (a, b) => (SAYABLE[a] || []).includes(b) || (SAYABLE[b] || []
 // Four words for one round: different kinds, not two that sound alike, at least one action.
 function bossCards(words, used) {
   const free = words.filter(w => !used.includes(w)), from = free.length >= 8 ? free : words, cards = [];
-  const add = list => { const w = shuffle(list).find(x => !cards.includes(x) && !cards.some(c => soundsLike(c, x))); if (w) cards.push(w); };
+  const add = list => { const w = homely(list).find(x => !cards.includes(x) && !cards.some(c => soundsLike(c, x))); if (w) cards.push(w); };
   add(from.filter(w => kindOf(w) === 'action'));
   for (const k of shuffle(Object.keys(OBEY).filter(x => x !== 'action'))) if (cards.length < 4) add(from.filter(w => kindOf(w) === k));
   while (cards.length < 4 && cards.length < words.length) { const n = cards.length; add(words); if (cards.length === n) break; }
@@ -88,7 +80,7 @@ function bossCards(words, used) {
 }
 
 Scenes.boss = async sc => {
-  sc.back.innerHTML = SCENERY.stage();
+  enterStage(sc, 'boss');
   let repeat = () => {};
   sc.hud({ repeat: () => repeat() });
   const words = playWords().filter(w => OBEY[kindOf(w)]), ROUNDS = 5, done = [];

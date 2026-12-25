@@ -102,14 +102,14 @@ Scenes.map = (sc, { from, unlocked, page } = {}) => {
     await sc.wait(250);
     Game.go('mail');
   });
-  // Bear's little theatre: more games with the words that are known, on every map.
-  const theatre = theatreCalls(sc, async b => {
+  // The little theatre of this map: more games with the words that are known.
+  const theatre = theatreCalls(sc, page, async b => {
     if (leaving) return;
     leaving = sc.busy = true;
     theatre.told(); Sfx.good(); hop(b);
     await sc.lines(["Let's play!"], { now: true });
     await sc.wait(250);
-    Game.go('play');
+    Game.go('play', { page });
   });
   sc.resume = () => { if (!leaving) sc.lines([here ? called : "Let's go on!"]); };
 

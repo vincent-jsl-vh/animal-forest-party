@@ -6,6 +6,9 @@ const MUD_AT = [[27, 62], [47, 68], [68, 61], [33, 49], [62, 50], [77, 42], [47,
 const HEN_MUD = [[33, 27], [36, 43], [36, 59], [51, 64], [66, 63], [80, 57], [46, 74]];
 const SPECKS = [[20, 54, 20], [56, 60, 22], [58, 22, 14]], HEN_SPECKS = [[26, 52, 16], [44, 62, 20], [32, 34, 12]];
 
+// An animal before its bath.
+const muddyArt = w => `<span class="body">${ANIMAL_ART[w]()}</span>${(w === 'hen' ? HEN_SPECKS : SPECKS).map(([x, y, s]) => `<img class="speck" src="${IMG('mud')}" alt="" draggable="false" style="left:${x}%;top:${y}%;width:${s}%">`).join('')}`;
+
 Scenes.farm = async sc => {
   sc.back.innerHTML = SCENERY.farm();
   let quiz = null;
@@ -20,7 +23,7 @@ Scenes.farm = async sc => {
     const options = shuffle([word, ...others(FARM, word, n - 1)]);
     const yard = sc.add(el('div', `yard n${n}`));
     const nodes = options.map((w, i) => {
-      const b = button('beast muddy', `<span class="body">${ANIMAL_ART[w]()}</span>${(w === 'hen' ? HEN_SPECKS : SPECKS).map(([x, y, s]) => `<img class="speck" src="${IMG('mud')}" alt="" draggable="false" style="left:${x}%;top:${y}%;width:${s}%">`).join('')}`, w);
+      const b = button('beast muddy', muddyArt(w), w);
       b.style.setProperty('--i', i);
       yard.append(b);
       b.onclick = () => quiz.attempt(w, b);
@@ -62,15 +65,16 @@ Scenes.farm = async sc => {
 };
 
 // Rubbing wears a spot away, a tap takes it off at once. If nobody helps, the mud
-// goes away by itself after a while, so nobody gets stuck here.
-async function scrub(sc, bath, bather, word, first) {
-  const spots = (word === 'hen' ? HEN_MUD : MUD_AT).map(([x, y], i) => {
+// goes away by itself after a while, so nobody gets stuck here. `mate` is a second one in the tub: [node, word].
+async function scrub(sc, bath, bather, word, first, mate = null) {
+  const mudOn = (who, w, few) => (w === 'hen' ? HEN_MUD : MUD_AT).slice(0, few).map(([x, y], i) => {
     const b = button('mud', pic('mud'), 'mud');
     Object.assign(b.style, { left: `${x}%`, top: `${y}%`, rotate: `${i * 53}deg` });
     b.life = 1;
-    bather.append(b);
+    who.append(b);
     return b;
   });
+  const spots = mate ? [...mudOn(bather, word, 4), ...mudOn(...mate, 4)] : mudOn(bather, word);
   const sponge = sc.add(el('div', 'sponge', pic('sponge')), bath);
   let done, idle = 0, last = null, stopHand = () => {};
   const clean = new Promise(r => { done = r; });
@@ -111,7 +115,7 @@ async function scrub(sc, bath, bather, word, first) {
   bath.addEventListener('pointercancel', up);
   spots.forEach(s => { s.onclick = () => { if (!Pause.n) { idle = 0; stopHand(); rub(s, 1); } }; });
 
-  const cheer = () => sc.lines([`Wash the ${word}!`, 'Rub, rub, rub!']);
+  const cheer = () => sc.lines([...(mate ? [] : [`Wash the ${word}!`]), 'Rub, rub, rub!']);
   sc.resume = cheer;
   cheer();
   if (first) stopHand = showHand(sc, spots[0], spots[2]);

@@ -6,6 +6,30 @@ const LANE = { plane: [70, 506], boat: [26, 358], train: [64, 206], car: [27, 32
 // The passenger's place in the 300 x 200 vehicle picture: centre, lower edge, width.
 const SEAT = { car: [112, 142, 122], bus: [106, 114, 122], train: [68, 134, 94], boat: [88, 150, 124], plane: [134, 126, 108] };
 
+// A vehicle with an empty seat, at `lane` on the stage. `text` may have a colour: "red car".
+function rideAt(lane, text, i) {
+  const w = partsOf(text).pop(), [sx, sy, sw] = SEAT[w];
+  const b = button(`ride r-${w}`, `<span class="rock"><span class="seat" style="left:${(sx - sw / 2) / 3}%;width:${sw / 3}%;bottom:${(200 - sy) / 2}%"></span>${wordArt(text)}</span>`, text);
+  b.style.setProperty('--x', lane[0]); b.style.setProperty('--b', lane[1]); b.style.setProperty('--i', i);
+  return b;
+}
+async function getIn(sc, friend, guest, ride) {
+  const seat = $('.seat', ride);
+  friend.classList.add('is-happy');
+  Sfx.animal(guest);
+  friend.style.visibility = 'hidden';
+  await fly(sc, ANIMAL_ART[guest](), friend, seat, { ms: 800 });
+  seat.innerHTML = ANIMAL_ART[guest](); seat.classList.add('is-happy');
+  Sfx.clunk();
+}
+async function driveOff(sc, ride, word) {
+  ride.classList.remove('ready'); ride.classList.add('drive');
+  Sfx.vehicle(word); Confetti.burst(24);
+  const gone = sc.wait(2300);
+  await sc.lines([`Go, ${word}, go!`]);
+  await gone;
+}
+
 Scenes.town = async sc => {
   sc.back.innerHTML = SCENERY.town();
   let quiz = null;
@@ -22,9 +46,7 @@ Scenes.town = async sc => {
     const lanes = sc.add(el('div', 'lanes'), sc.root);
     const friend = sc.add(el('div', 'guest', ANIMAL_ART[guest]()), lanes);
     const nodes = options.map((w, i) => {
-      const [sx, sy, sw] = SEAT[w];
-      const b = button(`ride r-${w}`, `<span class="rock"><span class="seat" style="left:${(sx - sw / 2) / 3}%;width:${sw / 3}%;bottom:${(200 - sy) / 2}%"></span>${pic(w)}</span>`, w);
-      b.style.setProperty('--x', LANE[w][0]); b.style.setProperty('--b', LANE[w][1]); b.style.setProperty('--i', i);
+      const b = rideAt(LANE[w], w, i);
       lanes.append(b);
       b.onclick = () => quiz.attempt(w, b);
       return b;
@@ -41,13 +63,7 @@ Scenes.town = async sc => {
     if (stopHand) stopHand();
 
     lanes.classList.add('chosen'); target.classList.add('picked');
-    const seat = $('.seat', target);
-    friend.classList.add('is-happy');
-    Sfx.animal(guest);
-    friend.style.visibility = 'hidden';
-    await fly(sc, ANIMAL_ART[guest](), friend, seat, { ms: 800 });
-    seat.innerHTML = ANIMAL_ART[guest](); seat.classList.add('is-happy');
-    Sfx.clunk();
+    await getIn(sc, friend, guest, target);
     await sc.lines([`Yes! ${cap(word)}!`]);
     await yourTurn(sc, word, run.i, target);
 
@@ -66,11 +82,7 @@ Scenes.town = async sc => {
       await sc.say(`${cap(NUMBERS[i])}!`);
     }
     tapped = () => {}; sc.resume = null;
-    target.classList.remove('ready'); target.classList.add('drive');
-    Sfx.vehicle(word); Confetti.burst(24);
-    const gone = sc.wait(2300);
-    await sc.lines([`Go, ${word}, go!`]);
-    await gone;
+    await driveOff(sc, target, word);
     tray.fill(run.i, word); Sfx.sparkle();
     run.i++; Store.save();
     await sc.guard(animate(lanes, [{ opacity: 1 }, { opacity: 0 }], 260));

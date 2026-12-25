@@ -11,7 +11,7 @@
 
 ## 关卡
 
-四张地图，20 座岛，四个派对，三个小剧场游戏，101 个单词，26 个字母。玩完派对树屋，小船带宝宝去第二张地图；玩完雪花小山，热气球带宝宝飞上第三张；玩完魔法天空，小火车带宝宝去第四张。
+四张地图，20 座岛，四个派对，四座小剧场（六个游戏），101 个单词，26 个字母。玩完派对树屋，小船带宝宝去第二张地图；玩完雪花小山，热气球带宝宝飞上第三张；玩完魔法天空，小火车带宝宝去第四张。
 
 | 岛 | 单词 | 玩法 |
 | --- | --- | --- |
@@ -38,7 +38,7 @@
 
 ### 岛会长大
 
-第一张地图的 5 座岛各有三颗星，每颗星是一种玩法。5 座岛都玩完以后才开放第二颗星，在那之前地图上看不到提示。
+20 座岛各有三颗星，每颗星是一种玩法。一张地图的 5 座岛都玩完以后，才开放这张地图的第二颗星，在那之前看不到提示。
 
 | 岛 | 第二颗星：听短语 | 第三颗星：听整句 |
 | --- | --- | --- |
@@ -47,11 +47,26 @@
 | 彩虹搭桥谷 | "Red and blue!" 一次铺两块 | "Two red ones and one blue one, please!" |
 | 魔法树洞宝箱 | 说短语，如 "two cats" | 说整句，如 "I like apples!" |
 | 森林派对树屋 | "Two cakes, please!" 一个一个摆进派对 | "The cat and the duck want to dance!" |
+| 开心农场 | "Wash two pigs!" 听数量和动物，一起进澡盆 | "Wash the pig and the cow!" 两只一起搓泡泡 |
+| 咯咯笑山坡 | "Touch my eyes and my nose!" | "Paint my nose red!" 给大熊画脸 |
+| 嘀嘀小镇 | "Where is the red car?" | "The cat wants the red bus." 听出谁坐哪辆车 |
+| 蹦蹦跳沙滩 | "Find the dancing duck!" | "First jump, then run!" 要按顺序点 |
+| 雪花小山 | "Put on the blue hat!" | "Who has the red hat and the blue scarf?" |
+| 阳光动物园 | "Take a photo of the lion and the zebra!" | "Take a photo of the lion with the blue hat!" |
+| 香香厨房 | "Milk for the cat, please!" | "First the egg, then the milk!" 放进大碗，搅出点心 |
+| 玩具小屋 | "Put the red ball in the box!" | "Put the red ball and the blue robot in the box!" |
+| 温暖小家 | "Where are Mom and Dad?" | "Grandma is dancing!" 听出谁在做什么 |
+| 魔法天空 | "Put three stars in the sky!" | "Two stars and one moon, please!" |
+| 拔萝卜菜园 | "Find the big carrot!" 分大小，再连拔三下 | "The rabbit wants the big carrot." |
+| 海底世界 | "Where are the three dolphins?" | "Find the crab on the whale!" 听出谁在谁上面 |
+| 图形城堡 | "Put the blue circle on the castle!" | "Put the red triangle on the blue square!" 搭积木 |
+| 抱抱小屋 | "Where is the sad dog?" | "The cat is happy, and the dog is sad." |
+| 晚安小屋 | "Find the red cup!" | "Find the cat under the table!" |
 
 - 第一颗星之后至少隔 2 天开放第二颗，再隔至少 4 天开放第三颗。能玩的岛上会冒出小芽，地图每天提示一次；宝宝在后面的地图时，小芽长在回程的船上。
 - 拿到新的星，岛就长大一次：开花、来小鸭子、挂气球。
 - 玩第二、三颗星时，宝宝每开口说一次，就来一位小客人，住在这座岛上（地图上最多显示 5 位）。
-- 在一座岛上开口满 5 次，会来一位新朋友。它住在岛上，也会成为贴纸，四个派对里都能摆。
+- 在一座岛上开口满 5 次，会来一位新朋友。它住在岛上，也会成为贴纸，四个派对里都能摆。新朋友超过 5 位时，再点一下它们的篮子就换下一组。
 - 没开口也照样拿星星，地图上不留空位、不显示进度，免得不敢说的孩子觉得少了什么。
 
   | 岛 | 小客人 | 新朋友 |
@@ -61,12 +76,29 @@
   | 彩虹搭桥谷 | bird | frog |
   | 魔法树洞宝箱 | firefly | owl |
   | 森林派对树屋 | little star | mouse |
+  | 开心农场 | chick | goat |
+  | 咯咯笑山坡 | bee | fox |
+  | 嘀嘀小镇 | balloon | raccoon |
+  | 蹦蹦跳沙滩 | seagull | seal |
+  | 雪花小山 | snowflake | penguin |
+  | 阳光动物园 | parrot | giraffe |
+  | 香香厨房 | cupcake | hamster |
+  | 玩具小屋 | bubble | dinosaur |
+  | 温暖小家 | paper plane | kangaroo |
+  | 魔法天空 | little cloud | unicorn |
+  | 拔萝卜菜园 | dragonfly | snail |
+  | 海底世界 | little fish | seahorse |
+  | 图形城堡 | dove | dragon |
+  | 抱抱小屋 | little heart | koala |
+  | 晚安小屋 | little moon | sloth |
 
 - 三颗星都拿到后，点岛会轮流玩三种玩法。没玩完的一局下次接着玩。
 - 派对树屋第二颗星里摆的东西会留下来，可以在自由布置里继续挪。
 - 只用学过的词。后面地图的词学会以后，第三颗星的句子里也会出现，比如 "The pig wants a red apple."。
 
-「全部解锁」只免去等待的天数，仍然要先玩完这张地图。家长后台可以直接进入每颗星。天数和开口次数在 `js/data.js` 的 `GROW_DAYS`、`FRIEND_AT` 里改，句子清单在 `js/grow.js` 开头。这部分新增 196 句，美音、英音都有预录配音。
+「全部解锁」只免去等待的天数，仍然要先玩完这张地图。家长后台可以直接进入每颗星。天数和开口次数在 `js/data.js` 的 `GROW_DAYS`、`FRIEND_AT` 里改，句子清单在 `js/grow.js` 和 `js/grow-map2.js` 到 `js/grow-map4.js` 开头。这部分新增 196 句，美音、英音都有预录配音。
+
+后面三张地图的星星另有 574 句，还没有预录配音，先用浏览器朗读。
 
 ### 开口说
 
@@ -119,9 +151,18 @@
 学过的贴纸都能带进派对摆，四个派对的布置分开保存。
 吹蜡烛可以用手点或划。如果之前允许过麦克风，也可以真的吹；派对自己不会弹出麦克风请求。
 
-### 小熊小剧场
+### 小剧场
 
-每张地图下方都有一座小剧场，用学过的词玩，不教新词，也不挡住下一座岛。出现新游戏时，地图上会提示一次。
+每张地图下方都有一座自己的小剧场，用学过的词玩，不教新词，也不挡住下一座岛。出现新游戏时，地图上会提示一次。
+
+| 剧场 | 自己的演出 | 什么时候出现 | 玩法 |
+| --- | --- | --- | --- |
+| 小熊小剧场（第一张） | 下面三个老游戏 | | |
+| 海边剧场（第二张） | 小动物时装秀 | 玩完雪花小山 | 听 "Red hat! Put on the red hat!"，从衣架上取下来给小动物穿戴，穿好就走红毯、拍照。三位模特走完，由宝宝给小熊自由搭配 |
+| 帐篷剧场（第三张） | 谁的影子 | 玩完玩具小屋 | 幕布上只有黑影。一轮听 "Where is the lion?" 找影子，一轮看影子猜 "Who is it?"；猜中就亮灯，影子变回彩色 |
+| 城堡剧场（第四张） | 小小木偶戏 | 玩完抱抱小屋 | 宝宝挑木偶、心情和动作，看它演出来，演的时候点一点木偶会跳。演完三个，小熊问 "Who is happy?" "Who can dance?" |
+
+三个老游戏在每座剧场都能玩，出题时那张地图的词会多一些：
 
 | 游戏 | 什么时候出现 | 玩法 |
 | --- | --- | --- |
@@ -155,6 +196,8 @@
 | `js/store.js` | 本机存档，复习日程 |
 | `js/audio.js`、`js/mic.js` | 预录配音播放（带浏览器语音回退）、合成音效、听宝宝说话 |
 | `voice/` | Gemini TTS 预录英文配音（`us` 为 Leda，`uk` 为 Puck），由 `tools/voices-gemini.py` 生成 |
+| `js/recorded.js` | 已有录音的清单，由 `node tools/voice-lines.js --index` 生成，不要手改 |
+| `js/dyes.js` | 换色公式，由 `tools/bake.py` 生成，不要手改 |
 | `js/art.js` | 把水粉图片摆上屏幕，叠加会动的表情和灯光；用小写字母图片拼出单词 |
 | `img/` | 水粉画面，由 `tools/` 生成，不要手改 |
 | `js/core.js` | 场景、答题、小手示范、护眼休息 |
@@ -163,24 +206,42 @@
 | `js/scenes-map.js` | 首页和四张地图 |
 | `js/letter-stops.js` | 字母泡泡 |
 | `js/island-*.js`、`js/parent.js` | 各座岛、家长后台 |
-| `js/grow.js`、`js/grow-games.js` | 岛会长大：句子清单、长大的画面、小客人和新朋友；第二、三颗星的十个玩法 |
-| `js/theatre.js` | 小剧场的入口、选游戏的画面和三个游戏共用的部分 |
+| `js/grow.js`、`js/grow-games.js` | 岛会长大：长大的画面、小客人和新朋友，各颗星共用的出题方式；第一张地图的十个玩法 |
+| `js/grow-map2.js`、`js/grow-map3.js`、`js/grow-map4.js` | 后面三张地图第二、三颗星的句子清单和玩法，每张十个 |
+| `js/theatre.js` | 四座小剧场：地图上的入口、选游戏的画面、挑词的偏好，和各个游戏共用的部分 |
 | `js/play-mix.js`、`js/play-boss.js`、`js/play-story.js` | 魔法拼词机、小熊听你的、会变的小故事 |
+| `js/show-fashion.js`、`js/show-shadow.js`、`js/show-puppet.js` | 后三座剧场的演出：时装秀、谁的影子、木偶戏 |
 | `js/party.js` | 派对树屋，以及四个派对共用的布置功能 |
 | `js/party-birthday.js`、`js/party-concert.js`、`js/party-pajama.js` | 三个新派对 |
 
 ## 改画面
 
-画面源文件是 `tools/gouache.js`（第一张地图）、`tools/gouache-sea.js`（第二张地图）、`tools/gouache-high.js`（第三张地图和字母）、`tools/gouache-valley.js`（第四张地图）、`tools/gouache-party.js`（三个新派对）、`tools/gouache-mail.js`（小鸭邮差）、`tools/gouache-stage.js`（小剧场和换颜色的东西）和 `tools/gouache-grow.js`（长大后的岛、小芽、小客人和新朋友）。改完后重新生成图片（需要 Python 和 Chrome 或 Edge）：
+画面源文件是 `tools/gouache.js`（第一张地图）、`tools/gouache-sea.js`（第二张地图）、`tools/gouache-high.js`（第三张地图和字母）、`tools/gouache-valley.js`（第四张地图）、`tools/gouache-party.js`（三个新派对）、`tools/gouache-mail.js`（小鸭邮差）、`tools/gouache-stage.js`（第一座小剧场和换颜色的东西）、`tools/gouache-shows.js`（后三座剧场和它们的演出道具）、`tools/gouache-grow.js`（第一张地图长大后的岛、小芽、小客人和新朋友）和 `tools/gouache-grow2.js`（后面三张地图的，以及彩色的玩具、图形和衣服）。改完后重新生成图片（需要 Python 和 Chrome 或 Edge）：
 
 ```
 python tools/bake.py            # 全部
 python tools/bake.py bear-*,sun # 只生成这几张
+python tools/bake.py dyes       # 只算有多种颜色的东西
 ```
+
+同一件东西的多种颜色只存一张底图：游戏显示时用公式换色（`js/dyes.js`），纽扣、车窗这类不变色的部分另存一小张 `*-keep.webp`。新加的东西照旧在 `tools/gouache*.js` 里写明各种颜色怎么画，烘焙时 `tools/dyes.js` 会自动选底图、算公式、删掉多余的图；公式换不准的颜色（比如黄床）会单独留一张。
 
 ## 重录配音
 
-游戏里所有英文台词由 `node tools/voice-lines.js` 自动提取，文件名规则与 `js/audio.js` 的 `Voice.file()` 及 `tools/voices.py` 的 `slug()` 一致。配音文件使用 Gemini TTS 预录并编码为 24 kHz 单声道 MP3：
+要录的英文台词由 `node tools/voice-lines.js` 自动提取（加 `--all` 列出游戏里的全部句子），文件名规则与 `js/audio.js` 的 `Voice.file()` 及 `tools/voices-gemini.py` 的 `slug()` 一致。小剧场里临时拼起来的句子（两个词自由组合）不在清单里，由浏览器朗读。
+
+已经整句录过的照旧整句播放。新句子在停顿处拆开，每段只录一遍，播放时连着放：「Say: red bus!」由「Say:」和「Red bus!」拼成。
+
+陈述句和指令句还可以换句尾：「The cat wants the」和「red bus.」分别从两句完整的录音里剪出来，拼成一句普通的 mp3。清单里已经去掉了能这样拼的句子；问句一律整句录。录完清单以后运行：
+
+```
+python tools/voice-join.py --key-file free.key   # 拼出能拼的句子，每句自动听写检查，三次都听不对就改为整句录
+node tools/voice-lines.js --index                # 更新游戏用的录音清单，录完、拼完或删掉录音后都要运行
+```
+
+哪些句子是拼的、哪些拼不好要整句录，记在 `tools/voice-joined.json`。
+
+配音文件使用 Gemini TTS 预录并编码为 24 kHz 单声道 MP3：
 
 - `voice/us/<slug>.mp3`：Gemini `Leda`（甜美绘本姐姐）
 - `voice/uk/<slug>.mp3`：Gemini `Puck`（俏皮小熊）

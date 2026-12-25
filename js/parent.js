@@ -103,8 +103,8 @@ const Parent = {
       const n = Store.s.flies[id] || 0, [guest, pal] = GUESTS[id].zh;
       return `开口 ${n} 次，${Store.s.pals.includes(GUESTS[id].friend) ? `${pal}已经住下` : n ? `来过${guest}，再开口 ${Math.max(1, FRIEND_AT - n)} 次来${pal}` : `还没有小客人`}`;
     };
-    return `<h3>岛会长大</h3><p class="hint">第一张地图的每座岛都有三颗星，玩法各不相同。5 座岛都玩完以后，岛上会冒出小芽：第一颗星之后至少隔 ${GROW_DAYS[1]} 天玩第二颗，听 “two cats” 这样的短语；再隔 ${GROW_DAYS[2]} 天玩第三颗，听 “The dog wants a red apple.” 这样的整句。拿到新的星，岛就长大一次。玩第二、三颗星时，宝宝每开口说一次，就来一位小客人，每座岛来的不一样；满 ${FRIEND_AT} 次，会有一位新朋友住下来，还能带进派对摆。没开口也照样拿星星。</p>
-      <ul class="levels star-levels">${GROWS.map(id => `<li><span class="pic">${grownArt(id)}</span><span><b>${ISLANDS.find(x => x.id === id).zh}　${'★'.repeat(Store.starsOf(id))}${'☆'.repeat(3 - Store.starsOf(id))}</b><small>${wait(id)}<br>${voices(id)}</small></span><span class="pair"><button type="button" class="btn" data-go="${id}-2">玩第 2 颗</button><button type="button" class="btn" data-go="${id}-3">玩第 3 颗</button></span></li>`).join('')}</ul>`;
+    return `<h3>岛会长大</h3><p class="hint">每座岛都有三颗星，玩法各不相同。一张地图的 5 座岛都玩完以后，这张地图的岛上会冒出小芽：第一颗星之后至少隔 ${GROW_DAYS[1]} 天玩第二颗，听 “two cats” 这样的短语；再隔 ${GROW_DAYS[2]} 天玩第三颗，听 “The dog wants a red apple.” 这样更长的句子。拿到新的星，岛就长大一次。玩第二、三颗星时，宝宝每开口说一次，就来一位小客人，每座岛来的不一样；满 ${FRIEND_AT} 次，会有一位新朋友住下来，还能带进派对摆。没开口也照样拿星星。</p>
+      ${[0, 1, 2, 3].map(page => `<h3>第${'一二三四'[page]}张地图</h3><ul class="levels star-levels">${ISLANDS.filter(x => x.page === page && GROWS.includes(x.id)).map(({ id, zh }) => `<li><span class="pic">${grownArt(id)}</span><span><b>${zh}　${'★'.repeat(Store.starsOf(id))}${'☆'.repeat(3 - Store.starsOf(id))}</b><small>${wait(id)}<br>${voices(id)}</small></span><span class="pair"><button type="button" class="btn" data-go="${id}-2">玩第 2 颗</button><button type="button" class="btn" data-go="${id}-3">玩第 3 颗</button></span></li>`).join('')}</ul>`).join('')}`;
   },
 
   letters() {
@@ -140,8 +140,8 @@ const Parent = {
           <label class="switch"><input type="checkbox" id="unlock-all"${set.unlockAll ? ' checked' : ''}><span>全部解锁，可自由选择</span></label>
           <ul class="levels">${ROUTE.map(x => `<li><span class="pic">${x.letters ? x.letters.map(wordArt).join('') : grownArt(x.id)}</span><span><b>${x.zh}</b><small>${x.name} · ${Store.s.done[x.id] ? `完成 ${Store.s.done[x.id]} 次` : '还没完成'}</small></span><button type="button" class="btn" data-go="${x.id}">直接去</button></li>`).join('')}</ul>
           ${this.growth()}
-          <h3>小熊小剧场</h3><p class="hint">地图下方的小剧场，用学过的词玩，不教新词，也不会挡住下一座岛。「魔法拼词机」在彩虹搭桥谷之后出现，把两个词连成 “red car” 这样的短语；「会变的小故事」在森林派对之后；「小熊听你的」在蹦蹦跳沙滩之后，宝宝说 “jump”，小熊就跳，没听清时点图片也行。</p>
-          <ul class="levels">${PLAYS.map(x => `<li><span class="pic">${MAP_ART[x.id]()}</span><span><b>${x.zh}</b><small>${x.name} · ${Store.s.done[x.id] ? `完成 ${Store.s.done[x.id]} 次` : '还没完成'}</small></span><button type="button" class="btn" data-go="${x.id}">直接去</button></li>`).join('')}</ul>
+          <h3>小剧场</h3><p class="hint">每张地图下方有一座小剧场，用学过的词玩，不教新词，也不会挡住下一座岛。三个老游戏在哪座剧场都能玩，会多出那张地图的词：「魔法拼词机」在彩虹搭桥谷之后出现，把两个词连成 “red car” 这样的短语；「会变的小故事」在森林派对之后；「小熊听你的」在蹦蹦跳沙滩之后，宝宝说 “jump”，小熊就跳，没听清时点图片也行。后面三座剧场各有一场自己的演出：海边的「小动物时装秀」听 “Red hat!” 给小动物穿戴，再走红毯；帐篷里的「谁的影子」听词找影子、看影子猜是谁；城堡里的「小小木偶戏」由宝宝挑木偶、心情和动作。</p>
+          <ul class="levels">${[...PLAYS].sort((a, b) => (a.page || 0) - (b.page || 0)).map(x => `<li><span class="pic">${pic(x.art)}</span><span><b>${x.zh}</b><small>${x.name} · ${x.page ? `${THEATRES[x.page].zh} · ` : ''}${Store.s.done[x.id] ? `完成 ${Store.s.done[x.id]} 次` : '还没完成'}</small></span><button type="button" class="btn" data-go="${x.id}">直接去</button></li>`).join('')}</ul>
         </section>
         <section><h2>陪玩小建议</h2>
           <p><b>前一两次一起玩。</b>前两关陪宝宝点一次，夸张地跟着喊一句 “Apple!”，很快就会形成「听到、行动、开口」的习惯。</p>

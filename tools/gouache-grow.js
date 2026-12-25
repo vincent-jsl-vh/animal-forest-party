@@ -13,6 +13,11 @@ const GREW = {
 const BUTTERFLIES = { blue: ['#6fa3cb', '#4f86b4', '#dcebf5'], coral: ['#ee9478', '#dd7257', '#fbe0b0'], gold: ['#f3cb58', '#e2a838', '#fff3cf'] };
 const blooms = list => G(list.map(([x, y, r, k]) => flower(x, y, r, k)).join(''));
 const small = (id, x, y, s) => at(x, y, s, whole(A[id]) + layer(FACE_STILL[id]));
+// Cat, dog and bear get their moving face from the page (FACES in js/art.js); here they need a painted one.
+const stillFace = (at, d, r = 6.6) => at.map(([x, y]) => E(x, y, r, r * 1.1, '#33261f') + E(x - 2, y - 2.6, 2, 2, '#fff')).join('') + L(d, '#3b2a22', 4);
+FACE_STILL.cat = stillFace([[134, 134], [228, 132]], 'M180 162v10M180 172q-10 12-22 4M180 172q12 11 23 3', 8);
+FACE_STILL.dog = stillFace([[140, 130], [222, 128]], 'M180 166v12M180 178q-11 15-27 7M180 178q13 14 28 5');
+FACE_STILL.bear = stillFace([[136, 116], [222, 113]], 'M180 148v12M180 160q-10 14-24 8M180 160q12 13 25 5');
 const floaty = (k, x, y, s, r = 0) => at(x, y, s, BALLOON(k), r);
 const shroom = (x, y, s, c) => `<g filter="url(#soft)">${E(x, y - 26 * s, 34 * s, 28 * s, c, 0, .6)}</g>` + g(at(x, y, s, `${P('M-9-20h18l5 26h-28z', '#f1dcb8')}${P('M-32-16c0-42 64-42 64 0-8 8-56 8-64 0z', c)}${E(-12, -30, 5, 4.4, '#fff1d2')}${E(8, -34, 6, 4.6, '#fff1d2')}${E(20, -22, 4, 3.4, '#fff1d2')}`));
 const lampOn = (x, y, s) => `<g filter="url(#soft)">${E(x + 120 * s, y + 130 * s, 100 * s, 100 * s, '#ffd97e', 0, .7)}</g>` + at(x, y, s, DECOR.lantern());

@@ -11,6 +11,29 @@ const HOT = {
 };
 const partLine = w => (PLURAL.has(w) ? `Those are my ${w}.` : `That's my ${w}.`);
 
+// The big bear with a touch area on every part of him, and what he does when he is touched.
+function touchBear(sc, touch) {
+  const bear = sc.add(el('div', 'big-bear', ANIMAL_ART.bear())), head = $('.head', bear), spots = {};
+  for (const w of BODY) {
+    spots[w] = HOT[w].map(([x, y, a, b]) => {
+      const n = button(`hot h-${w}`, '', w);
+      Object.assign(n.style, { left: `${(x - a / 2) / 3.45}%`, top: `${(y - b / 2) / 4.05}%`, width: `${a / 3.45}%`, height: `${b / 4.05}%` });
+      n.onclick = () => touch(w, head);
+      bear.append(n);
+      return n;
+    });
+  }
+  animate(bear, [{ transform: 'translateY(60%)' }, { transform: 'none' }], 700);
+  const react = {
+    async eyes() { bear.classList.add('is-sleepy'); Sfx.pop(); await sc.lines(['Peek-a-boo!']); bear.classList.remove('is-sleepy'); hop(bear, 3); },
+    async ears() { Sfx.sparkle(); animate(head, [0, -9, 9, -9, 9, 0].map(r => ({ transform: `rotate(${r}deg)` })), 1000, { easing: 'ease-in-out' }); await sc.lines(['Hee hee hee!']); },
+    async nose() { bear.classList.add('is-yawning'); await sc.lines(['Ah, ah...']); bear.classList.remove('is-yawning'); Sfx.sneeze(); animate(head, [{ transform: 'none' }, { transform: 'translateY(16px) rotate(5deg)' }, { transform: 'none' }], 480); await sc.lines(['Achoo!']); },
+    async mouth() { bear.classList.add('is-open', 'is-happy'); hop(bear, 3); await sc.lines(['Ha ha ha!']); bear.classList.remove('is-open', 'is-happy'); },
+    async hands() { bear.classList.add('is-waving', 'is-open'); Sfx.good(); await sc.lines(['High five!']); bear.classList.remove('is-waving', 'is-open'); },
+  };
+  return { bear, head, spots, react };
+}
+
 Scenes.hill = async sc => {
   sc.back.innerHTML = SCENERY.hill();
   let quiz = null;
@@ -20,28 +43,8 @@ Scenes.hill = async sc => {
   await sc.wait(350);
   await meet(sc, 'hill', BODY);
 
-  const bear = sc.add(el('div', 'big-bear', ANIMAL_ART.bear()));
-  const head = $('.head', bear);
-  const spots = {};
-  for (const w of BODY) {
-    spots[w] = HOT[w].map(([x, y, a, b]) => {
-      const n = button(`hot h-${w}`, '', w);
-      Object.assign(n.style, { left: `${(x - a / 2) / 3.45}%`, top: `${(y - b / 2) / 4.05}%`, width: `${a / 3.45}%`, height: `${b / 4.05}%` });
-      n.onclick = () => quiz && quiz.attempt(w, head);
-      bear.append(n);
-      return n;
-    });
-  }
-  animate(bear, [{ transform: 'translateY(60%)' }, { transform: 'none' }], 700);
+  const { bear, head, spots, react } = touchBear(sc, (w, node) => quiz && quiz.attempt(w, node));
   if (run.i === 0) await sc.lines(["Let's play a touching game!"]);
-
-  const react = {
-    async eyes() { bear.classList.add('is-sleepy'); Sfx.pop(); await sc.lines(['Peek-a-boo!']); bear.classList.remove('is-sleepy'); hop(bear, 3); },
-    async ears() { Sfx.sparkle(); animate(head, [0, -9, 9, -9, 9, 0].map(r => ({ transform: `rotate(${r}deg)` })), 1000, { easing: 'ease-in-out' }); await sc.lines(['Hee hee hee!']); },
-    async nose() { bear.classList.add('is-yawning'); await sc.lines(['Ah, ah...']); bear.classList.remove('is-yawning'); Sfx.sneeze(); animate(head, [{ transform: 'none' }, { transform: 'translateY(16px) rotate(5deg)' }, { transform: 'none' }], 480); await sc.lines(['Achoo!']); },
-    async mouth() { bear.classList.add('is-open', 'is-happy'); hop(bear, 3); await sc.lines(['Ha ha ha!']); bear.classList.remove('is-open', 'is-happy'); },
-    async hands() { bear.classList.add('is-waving', 'is-open'); Sfx.good(); await sc.lines(['High five!']); bear.classList.remove('is-waving', 'is-open'); },
-  };
 
   for (let first = true; run.i < run.list.length; first = false) {
     const word = run.list[run.i];

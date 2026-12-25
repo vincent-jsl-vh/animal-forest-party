@@ -9,6 +9,29 @@ const COMFORT = {
   scared: { lines: ["Don't be scared!", 'I am here with you!'], end: 'Thank you! I feel good!' },
 };
 
+// Bear walks in from the nearer side, stands close to the friend and helps. Returns Bear.
+async function giveHug(sc, target, word) {
+  const bear = sc.add(el('div', 'hugger', ANIMAL_ART.bear()));
+  const a = target.getBoundingClientRect(), b = bear.getBoundingClientRect(), r = sc.root.getBoundingClientRect();
+  const left = a.left + a.width / 2 >= r.left + r.width / 2, y = a.bottom - b.bottom;
+  const x = Math.max(r.left, Math.min(r.right - b.width, left ? a.left - b.width * 0.62 : a.right - b.width * 0.38)) - b.left;
+  bear.style.translate = `${left ? r.left - b.left - b.width : r.right - b.left}px ${y}px`;
+  await sc.wait(60);
+  bear.style.translate = `${x}px ${y}px`;
+  Sfx.whoosh();
+  await sc.wait(850);
+  bear.classList.add('is-happy'); target.classList.add('hugged');
+  hearts(sc, target);
+  Sfx.sparkle();
+  await sc.lines(COMFORT[word].lines);
+  if (COMFORT[word].end) {
+    $('.feel', target).className = 'feel feel-happy is-happy is-open';      // the face cheers up
+    Sfx.good(); hop(target, 8); Confetti.burst(16);
+    await sc.lines([COMFORT[word].end]);
+  } else if (word === 'happy') { hop(target, 10); hop(bear, 10); Sfx.feeling('happy'); await sc.wait(600); }
+  return bear;
+}
+
 Scenes.hugs = async sc => {
   sc.back.innerHTML = SCENERY.hugs();
   let quiz = null;
@@ -44,28 +67,7 @@ Scenes.hugs = async sc => {
     yard.classList.add('chosen'); target.classList.add('picked');
     await sc.lines([`Yes! ${cap(word)}!`]);
     await yourTurn(sc, word, run.i, target);
-    // Bear walks in from the nearer side and stands close to the friend.
-    const bear = sc.add(el('div', 'hugger', ANIMAL_ART.bear()));
-    const a = target.getBoundingClientRect(), b = bear.getBoundingClientRect(), r = sc.root.getBoundingClientRect();
-    const left = a.left + a.width / 2 >= r.left + r.width / 2, y = a.bottom - b.bottom;
-    const x = Math.max(r.left, Math.min(r.right - b.width, left ? a.left - b.width * 0.62 : a.right - b.width * 0.38)) - b.left;
-    bear.style.translate = `${left ? r.left - b.left - b.width : r.right - b.left}px ${y}px`;
-    await sc.wait(60);
-    bear.style.translate = `${x}px ${y}px`;
-    Sfx.whoosh();
-    await sc.wait(850);
-    bear.classList.add('is-happy'); target.classList.add('hugged');
-    for (let i = 0; i < 7; i++) {
-      const h = sc.add(el('span', 'love', pic('heart')), target);
-      h.style.cssText = `left:${10 + Math.random() * 80}%;animation-delay:${i * 0.22}s;--sway:${(Math.random() - 0.5) * 60}%`;
-    }
-    Sfx.sparkle();
-    await sc.lines(COMFORT[word].lines);
-    if (COMFORT[word].end) {
-      $('.feel', target).className = 'feel feel-happy is-happy is-open';      // the face cheers up
-      Sfx.good(); hop(target, 8); Confetti.burst(16);
-      await sc.lines([COMFORT[word].end]);
-    } else if (word === 'happy') { hop(target, 10); hop(bear, 10); Sfx.feeling('happy'); await sc.wait(600); }
+    const bear = await giveHug(sc, target, word);
     await fly(sc, wordArt(word), target, tray.slot(run.i));
     tray.fill(run.i, word); Sfx.sparkle();
     run.i++; Store.save();

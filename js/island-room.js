@@ -1,6 +1,16 @@
 'use strict';
 // Island 20: the room is dark. The torch follows the finger; everything that is found stays bright.
 
+// The dark and the light of the torch, which follows the finger. Returns {dark, shineOn(node)}.
+function torch(sc) {
+  const dark = sc.add(el('div', 'dark'), sc.root);
+  const shine = (x, y) => { dark.style.setProperty('--tx', `${x}px`); dark.style.setProperty('--ty', `${y}px`); };
+  const point = e => { const r = sc.root.getBoundingClientRect(); shine(e.clientX - r.left, e.clientY - r.top); };
+  sc.root.addEventListener('pointermove', point);
+  sc.root.addEventListener('pointerdown', point);
+  return { dark, shineOn(node) { const a = node.getBoundingClientRect(), r = sc.root.getBoundingClientRect(); shine(a.left + a.width / 2 - r.left, a.top + a.height / 2 - r.top); } };
+}
+
 Scenes.room = async sc => {
   sc.back.innerHTML = SCENERY.room();
   let quiz = null;
@@ -20,11 +30,7 @@ Scenes.room = async sc => {
     };
   }
   run.list.slice(0, run.i).forEach(w => things[w].classList.add('lit'));
-  const dark = sc.add(el('div', 'dark'), sc.root);
-  const shine = (x, y) => { dark.style.setProperty('--tx', `${x}px`); dark.style.setProperty('--ty', `${y}px`); };
-  const point = e => { const r = sc.root.getBoundingClientRect(); shine(e.clientX - r.left, e.clientY - r.top); };
-  sc.root.addEventListener('pointermove', point);
-  sc.root.addEventListener('pointerdown', point);
+  const { dark, shineOn } = torch(sc);
   if (run.i === 0) await sc.lines(["It's dark!", "Let's use the light!"]);
 
   for (let first = true; run.i < run.list.length; first = false) {
@@ -35,7 +41,7 @@ Scenes.room = async sc => {
       again: [`${cap(word)}.`, `Where is the ${word}?`],
     });
     const stopHand = first ? showHand(sc, target) : null;
-    if (first) { const a = target.getBoundingClientRect(), r = sc.root.getBoundingClientRect(); shine(a.left + a.width / 2 - r.left, a.top + a.height / 2 - r.top); }
+    if (first) shineOn(target);
     await quiz.ask();
     if (stopHand) stopHand();
 
