@@ -552,7 +552,7 @@ button:focus-visible { outline: 4px solid #4378a8; outline-offset: 3px; border-r
 .sticker.d-flag { width: calc(var(--u) * 24); height: calc(var(--u) * 18); }
 .sticker.held > span { scale: 1.15; transition: scale .15s; }
 .dock { position: absolute; left: 50%; bottom: calc(var(--u) * 1); height: calc(var(--u) * 16); translate: -50% 0; display: flex; align-items: center; gap: calc(var(--u) * 2); padding: calc(var(--u) * 1) calc(var(--u) * 2); border-radius: calc(var(--u) * 5); background: var(--cream); box-shadow: 0 calc(var(--u) * .8) 0 #d8c39c, 0 calc(var(--u) * 1.4) calc(var(--u) * 2.4) rgba(74, 56, 43, .25); z-index: 250; transition: background .2s; }
-.dock.drop { background: #f7d9b5; }
+.dock.taking { background: #f7d9b5; }
 .tabs, .shelf { display: flex; gap: calc(var(--u) * 1); }
 .tab { width: calc(var(--u) * 9.4); height: calc(var(--u) * 9.4); padding: calc(var(--u) * 1); border-radius: 50%; background: #efe0c2; opacity: .75; }
 .tab.on { opacity: 1; background: #ffd98f; }
@@ -768,6 +768,72 @@ button:focus-visible { outline: 4px solid #4378a8; outline-offset: 3px; border-r
 .tale-pic { position: relative; width: calc(var(--u) * 23.4); height: calc(var(--u) * 30); border-radius: calc(var(--u) * 3); background: #f3e6ca; } .tale-pic > .in { position: absolute; inset: 7%; opacity: 0; } .tale-pic.on > .in { opacity: 1; }
 .tale-bar { position: absolute; left: 0; right: 0; bottom: calc(var(--u) * 4); display: flex; justify-content: center; align-items: center; gap: calc(var(--u) * 9); }
 .tale-again { width: calc(var(--u) * 25); height: calc(var(--u) * 20); } .tale-bar .go { position: relative; right: auto; bottom: auto; }
+/* Old MacDonald. --x and --y: where the feet stand, on the stage; --w: how wide. */
+.shows.n5 { top: calc(var(--u) * 19); gap: calc(var(--u) * 2.4); } .n5 .show-card { width: calc(var(--u) * 22.4); height: calc(var(--u) * 22.4); }
+.singer { position: absolute; width: calc(var(--u) * var(--w)); aspect-ratio: 345 / 405; left: calc(var(--u) * (var(--x) - var(--w) / 2)); top: calc(var(--u) * (var(--y) - var(--w) * 1.174)); z-index: 2; transition: left .75s cubic-bezier(.4, .1, .3, 1), top .75s cubic-bezier(.4, .1, .3, 1), width .75s; }
+.singer .body { position: absolute; inset: 0; } .singer .creature { transform-origin: 50% 95%; }
+.mac { --x: 17; --y: 76; --w: 28; z-index: 4; } .strum { position: absolute; left: 12%; bottom: 3%; width: 88%; height: 46%; } .strum .art { object-fit: contain; }
+.h0 { --x: 74; --y: 60; --w: 17; } .h1 { --x: 93; --y: 60; --w: 18; } .h2 { --x: 112; --y: 60; --w: 17; } .h3 { --x: 87; --y: 76; --w: 19; z-index: 3; } .h4 { --x: 109; --y: 76; --w: 19; z-index: 3; }
+.singer.front { --x: 51; --y: 77; --w: 29; z-index: 5; }
+.on-beat .mac .creature, .on-beat .joined .creature, .on-beat .front .creature, .on-beat .seated .creature, .on-beat .rower .creature { animation: bop var(--beat, .47s) ease-in-out infinite alternate; } .on-beat .h1 .creature, .on-beat .h3 .creature { animation-direction: alternate-reverse !important; }
+@keyframes bop { from { transform: rotate(-3.5deg); } 50% { transform: translateY(-3.5%); } to { transform: rotate(3.5deg); } }
+.choosing .singer:not(.mac, .joined) .creature { animation: pick-me .94s ease-in-out infinite; } .choosing .h1 .creature, .choosing .h4 .creature { animation-delay: -.19s !important; } .choosing .h2 .creature { animation-delay: -.38s !important; } .choosing .h3 .creature { animation-delay: -.6s !important; }
+@keyframes pick-me { 0%, 60%, 100% { transform: none; } 12% { transform: scale(1.05, .93); } 32% { transform: translateY(-13%) scale(.98, 1.04); } 50% { transform: scale(1.04, .95); } }
+.cry { position: absolute; left: 58%; bottom: 90%; padding: calc(var(--u) * .8) calc(var(--u) * 1.8); border-radius: calc(var(--u) * 3); background: var(--cream); box-shadow: 0 calc(var(--u) * .4) calc(var(--u) * 1.2) rgba(74, 56, 43, .22); pointer-events: none; transform-origin: 20% 100%; z-index: 6; } .cry.left { left: auto; right: 58%; transform-origin: 80% 100%; }
+.cry .spell { --h: calc(var(--u) * 4.6); position: relative; display: block; left: auto; translate: none; } .front .cry .spell { --h: calc(var(--u) * 6.4); } .cry > .art { width: calc(var(--u) * 5); height: calc(var(--u) * 5.5); }
+.eieio { position: absolute; left: 0; right: 0; top: calc(var(--u) * 5); display: flex; justify-content: center; gap: calc(var(--u) * 1.6); pointer-events: none; z-index: 6; } .eieio span { width: calc(var(--u) * 11); height: calc(var(--u) * 13); opacity: 0; transition: opacity .3s; } .eieio .on { opacity: 1; transition: none; }
+@media (orientation: portrait) {
+  .shows.n5 { gap: calc(var(--u) * 3); top: calc(var(--u) * 20); } .n5 .show-card { width: calc(var(--u) * 22.6); height: calc(var(--u) * 22.6); }
+  .mac { --x: 19; --y: 123; --w: 31; } .h0 { --x: 14; --y: 77; --w: 20; } .h1 { --x: 40; --y: 77; --w: 21; } .h2 { --x: 66; --y: 77; --w: 20; } .h3 { --x: 27; --y: 91; --w: 21; } .h4 { --x: 55; --y: 91; --w: 21; }
+  .singer.front { --x: 57; --y: 124; --w: 32; } .eieio { top: calc(var(--u) * 34); }
+  .scene-oldmac .bg { object-position: 75% 100%; }
+}
+/* The other songs: animals in a boat, stars that are notes, and the bear in the morning. */
+.vessel { position: absolute; left: calc(var(--u) * 3); top: calc(var(--u) * 50); width: calc(var(--u) * 84); aspect-ratio: 860 / 250; z-index: 4; transform-origin: 50% 90%; animation: lull 2.8s ease-in-out infinite alternate; }
+@keyframes lull { from { rotate: -1.1deg; } to { rotate: 1.1deg; } }
+.benches, .hull-in, .hull-out { position: absolute; inset: 0; } .paddle { position: absolute; inset: 0; z-index: 5; }
+.vessel .singer { left: calc((var(--x) - var(--w) / 2) * 1%); top: auto; bottom: 53%; width: calc(var(--w) * 1%); transition: none; }
+.rower { --x: 30; --w: 26; } .seat0 { --x: 53.5; --w: 20; } .seat1 { --x: 71; --w: 19; } .seat2 { --x: 87; --w: 17; } .seat3 { --x: 11.5; --w: 17; } .vessel .seat2, .vessel .seat3 { bottom: 60%; }
+.oar { position: absolute; left: 36%; top: -45%; width: 9.2%; height: 148%; rotate: 14deg; transform-origin: 50% 50%; } .on-beat .oar { animation: pull calc(var(--beat) * 2) ease-in-out infinite; }
+@keyframes pull { 0%, 100% { rotate: 28deg; } 48% { rotate: -22deg; } 60% { rotate: -20deg; translate: 0 -7%; } 88% { rotate: 26deg; translate: 0 -7%; } }
+.jetty { position: absolute; left: calc(var(--u) * 87); top: calc(var(--u) * 46); width: calc(var(--u) * 44); aspect-ratio: 560 / 260; z-index: 2; transition: translate 1.7s cubic-bezier(.4, 0, .3, 1); } .jetty > .art { position: absolute; inset: 0; }
+.jetty.gone { translate: calc(var(--u) * -165) 0; transition-duration: 2.6s; } .jetty.off { translate: calc(var(--u) * 90) 0; transition: none; }
+.at0 { --x: 6; --y: 4; --w: 12; } .at1 { --x: 15.7; --y: 5.6; --w: 12; } .at2 { --x: 25.4; --y: 4; --w: 12; } .at3 { --x: 35; --y: 5.6; --w: 12; }
+.drifting { position: absolute; left: calc(var(--u) * 155); top: calc(var(--u) * 53); width: calc(var(--u) * 9); aspect-ratio: 220 / 120; z-index: 1; pointer-events: none; } .drifting.near { top: calc(var(--u) * 70); width: calc(var(--u) * 17); z-index: 6; } .drifting .art { object-fit: contain; }
+.splash-drop { position: absolute; left: 40%; top: 84%; width: calc(var(--u) * 1.7 * var(--s)); aspect-ratio: 1; border-radius: 50%; background: #e4f3f1; pointer-events: none; z-index: 6; }
+.cry.dreaming { left: 50%; bottom: 96%; padding: 0; margin-left: calc(var(--u) * -2.5); background: none; box-shadow: none; }
+.scene-twinkle .sky-pad { z-index: 1; }
+.star-note { position: absolute; left: calc(var(--u) * (8 + var(--i) * 13.2 + var(--r) * 7)); top: calc(var(--u) * (6 + var(--r) * 19.5 + (5 - var(--p)) * 2)); width: calc(var(--u) * 12); height: calc(var(--u) * 12); z-index: 3; }
+.star-note .body { display: block; width: 100%; height: 100%; opacity: .5; filter: brightness(.7) saturate(.5); transition: opacity .3s, filter .3s; } .star-note.shining .body { opacity: 1; filter: drop-shadow(0 0 calc(var(--u) * 1.4) rgba(255, 224, 128, .8)); }
+.star-note .art { animation: glimmer 1.6s ease-in-out var(--d) infinite alternate; } @keyframes glimmer { from { opacity: .62; scale: .94; } }
+.star-note.shining .art { animation: none; } .all-shine .star-note.shining .art { animation: star-sway 1s ease-in-out var(--d) infinite alternate; } @keyframes star-sway { from { rotate: -9deg; } to { rotate: 9deg; } }
+.sleepyhead { z-index: 4; } .c0 { --x: 41; --y: 75; --w: 19; } .c1 { --x: 64; --y: 78; --w: 23; z-index: 5; } .c2 { --x: 87; --y: 75; --w: 19; }
+.on-beat .sleepyhead .creature { animation: bop calc(var(--beat) * 2) ease-in-out infinite alternate; }
+.glint { position: absolute; width: calc(var(--u) * 10); aspect-ratio: 192 / 160; translate: -50% -50%; pointer-events: none; z-index: 2; }
+.gem { position: absolute; left: calc(var(--u) * 54); top: calc(var(--u) * 14); width: calc(var(--u) * 20); height: calc(var(--u) * 20); opacity: 0; scale: .3; transition: opacity .4s, scale .6s cubic-bezier(.3, 1.6, .5, 1); pointer-events: none; z-index: 6; filter: drop-shadow(0 0 calc(var(--u) * 2.4) rgba(255, 240, 200, .8)); } .gem.on { opacity: 1; scale: 1; }
+.way-bear { --x: 64; --y: 77; --w: 36; z-index: 4; } .way-pal { z-index: 3; } .pal0 { --x: 34; --y: 73; --w: 19; } .pal1 { --x: 94; --y: 73; --w: 19; } .way-bear:not(.shod) .worn-shoes { display: none; }
+.on-beat .way-bear .body { animation: way-sway var(--beat) ease-in-out infinite alternate; transform-origin: 50% 95%; } @keyframes way-sway { from { rotate: -1.6deg; } to { rotate: 1.6deg; } }
+.way-item { position: absolute; left: calc(var(--u) * var(--l)); top: calc(var(--u) * var(--t)); width: calc(var(--u) * 17); height: calc(var(--u) * 17); border-radius: calc(var(--u) * 3.4); background: var(--paper); box-shadow: 0 calc(var(--u) * .7) 0 #d9bd8d, 0 calc(var(--u) * 1.4) calc(var(--u) * 2.2) rgba(74, 56, 43, .26); z-index: 3; } .way-item .body { position: absolute; inset: 13%; } .way-item .art { object-fit: contain; }
+.i1 .art { rotate: -32deg; scale: 1.24; } .way-item .medal .art { rotate: none; scale: none; }
+.i0 { --l: 4; --t: 16; } .i1 { --l: 4; --t: 36.5; } .i2 { --l: 4; --t: 57; } .i3 { --l: 107; --t: 26; } .i4 { --l: 107; --t: 46.5; }
+.way-item .medal { display: none; } .way-done .medal { display: block; } .way-done .body { opacity: .5; } .taken .body { visibility: hidden; }
+.choosing .way-item:not(.way-done) .body { animation: pick-me .94s ease-in-out infinite; } .choosing .i1 .body, .choosing .i4 .body { animation-delay: -.3s !important; } .choosing .i2 .body { animation-delay: -.6s !important; }
+.gear, .gear i { position: absolute; } .gear { inset: 0; pointer-events: none; } .gear .art { object-fit: contain; }
+.g-soap { left: 30%; top: 62%; width: 34%; height: 20%; animation: g-rub .34s ease-in-out infinite alternate; } @keyframes g-rub { from { translate: -26% 0; rotate: -8deg; } to { translate: 26% 0; rotate: 8deg; } }
+.g-foam { width: 25%; height: 21%; top: 64%; animation: glimmer .5s ease-in-out infinite alternate; } .g-foam.a { left: 12%; } .g-foam.b { left: 60%; } .g-foam.c { left: 37%; top: 38.5%; width: 19%; height: 13%; }
+.g-brush { left: 37%; top: 37%; width: 52%; height: 15%; transform: scaleX(-1); animation: g-brush .22s ease-in-out infinite alternate; } @keyframes g-brush { from { translate: -7% 0; } to { translate: 7% 0; } } .does-brush .m-smile { display: none; } .does-brush .m-open { display: inline; }
+.g-bread { left: 31%; top: 42%; width: 31%; height: 26%; scale: var(--left); transition: scale .2s; } .g-book { left: 17%; top: 57%; width: 58%; height: 39%; animation: g-tilt .65s ease-in-out infinite alternate; } @keyframes g-tilt { from { rotate: -3deg; } to { rotate: 3deg; translate: 0 -3%; } }
+.suds { position: absolute; left: 41%; top: 58%; width: calc(var(--u) * 6 * var(--s)); aspect-ratio: 1; pointer-events: none; z-index: 5; } .suds.crumb { left: 46%; top: 50%; width: calc(var(--u) * 1.5 * var(--s)); border-radius: 45%; background: #c98f4e; }
+@media (orientation: portrait) {
+  .vessel { left: calc(var(--u) * 2); top: calc(var(--u) * 98); width: calc(var(--u) * 76); }
+  .jetty { left: calc(var(--u) * 20); top: calc(var(--u) * 73); width: calc(var(--u) * 58); } .at0 { --x: 8; --y: 5; --w: 15; } .at1 { --x: 22; --y: 7; --w: 15; } .at2 { --x: 36; --y: 5; --w: 15; } .at3 { --x: 50; --y: 7; --w: 15; }
+  .jetty.gone { translate: calc(var(--u) * -100) 0; } .jetty.off { translate: calc(var(--u) * 80) 0; }
+  .drifting { left: calc(var(--u) * 100); top: calc(var(--u) * 88); width: calc(var(--u) * 11); } .drifting.near { top: calc(var(--u) * 118); }
+  .star-note { left: calc(var(--u) * (2.5 + var(--i) * 10.7)); top: calc(var(--u) * (22 + var(--r) * 27 + (5 - var(--p)) * 2.6)); width: calc(var(--u) * 11); height: calc(var(--u) * 11); }
+  .c0 { --x: 15; --y: 112; --w: 24; } .c1 { --x: 40; --y: 119; --w: 29; } .c2 { --x: 65; --y: 112; --w: 24; } .gem { left: calc(var(--u) * 28); top: calc(var(--u) * 32); width: calc(var(--u) * 24); height: calc(var(--u) * 24); }
+  .way-bear { --x: 40; --y: 107; --w: 43; } .pal0 { --x: 11; --y: 105; --w: 18; } .pal1 { --x: 69; --y: 105; --w: 18; }
+  .way-item { left: calc(var(--u) * (2 + var(--col) * 15.4)); top: calc(var(--u) * 111); width: calc(var(--u) * 14.4); height: calc(var(--u) * 14.4); } .i0 { --col: 0; } .i1 { --col: 1; } .i2 { --col: 2; } .i3 { --col: 3; } .i4 { --col: 4; }
+}
 @media (orientation: portrait) {
   .playhouse { --x: 46; --y: 121; width: calc(var(--u) * 17); height: calc(var(--u) * 13.6); }
   .bg.tall { display: block; } .scene-play .bg.tall, .scene-mix .bg.tall, .scene-boss .bg.tall, .scene-fashion .bg.tall, .scene-shadow .bg.tall, .scene-puppet .bg.tall { object-position: 50% 0; }
@@ -937,5 +1003,5 @@ fieldset { border: 0; padding: 0; margin: 14px 0; min-width: 0; } legend { font-
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .flake, .beast, .dresser .body, .cloud, .firefly, .word, .hider, .plank, .island.next, .stop.next, .bulb, .ball, .bob, .kin, .sway, .beams, .twinkler, .passing, .drop, .love, .trick span, .dot, .fizz, .glide, .root, .feel > .art, .tear, .sub > .art, .lamp, .count-stone .pebble, .ear-sound, .party-guest .art, .birthday-bear .art, .player .art, .rumble, .fly, .wings, .sprouting, .pal-balloon, .cut, .cut .in, .puppet, .model.walking .body { animation: none !important; }
+  .flake, .singer .creature, .singer .body, .vessel, .oar, .star-note .art, .way-item .body, .gear i, .beast, .dresser .body, .cloud, .firefly, .word, .hider, .plank, .island.next, .stop.next, .bulb, .ball, .bob, .kin, .sway, .beams, .twinkler, .passing, .drop, .love, .trick span, .dot, .fizz, .glide, .root, .feel > .art, .tear, .sub > .art, .lamp, .count-stone .pebble, .ear-sound, .party-guest .art, .birthday-bear .art, .player .art, .rumble, .fly, .wings, .sprouting, .pal-balloon, .cut, .cut .in, .puppet, .model.walking .body { animation: none !important; }
 }

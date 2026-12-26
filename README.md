@@ -11,7 +11,7 @@
 
 ## 关卡
 
-四张地图，20 座岛，四个派对，四座小剧场（六个游戏），101 个单词，26 个字母。玩完派对树屋，小船带宝宝去第二张地图；玩完雪花小山，热气球带宝宝飞上第三张；玩完魔法天空，小火车带宝宝去第四张。
+四张地图，20 座岛，四个派对，四座小剧场（六个游戏、四首儿歌），101 个单词，26 个字母。玩完派对树屋，小船带宝宝去第二张地图；玩完雪花小山，热气球带宝宝飞上第三张；玩完魔法天空，小火车带宝宝去第四张。
 
 | 岛 | 单词 | 玩法 |
 | --- | --- | --- |
@@ -162,6 +162,15 @@
 | 帐篷剧场（第三张） | 谁的影子 | 玩完玩具小屋 | 幕布上只有黑影。一轮听 "Where is the lion?" 找影子，一轮看影子猜 "Who is it?"；猜中就亮灯，影子变回彩色 |
 | 城堡剧场（第四张） | 小小木偶戏 | 玩完抱抱小屋 | 宝宝挑木偶、心情和动作，看它演出来，演的时候点一点木偶会跳。演完三个，小熊问 "Who is happy?" "Who can dance?" |
 
+每座剧场还有一首传统儿歌（都已进入公有领域）。乐器奏旋律，声音跟着拍子念歌词，不是真唱。停下来等宝宝选的时候音乐会一直转圈，过一会儿小手会来帮忙，再等一会儿就自己往下唱：
+
+| 剧场 | 儿歌 | 什么时候出现 | 玩法 |
+| --- | --- | --- | --- |
+| 小熊小剧场 | 划呀划呀划小船 Row Your Boat | 玩完彩虹搭桥谷 | 点小船就划一桨。每到一个码头，宝宝挑谁上船，直到坐满 |
+| 海边剧场 | 老麦克唐纳有个农场 Old MacDonald | 玩完开心农场 | 音乐会停下来等宝宝点一只动物，它就上台唱自己的叫声，乐队也多一样乐器 |
+| 帐篷剧场 | 一闪一闪小星星 Twinkle, Twinkle | 玩完魔法天空 | 一颗星是一个音。先听一遍，再由宝宝点星星：点哪颗都会弹出旋律的下一个音 |
+| 城堡剧场 | 洗手刷牙歌 This Is the Way | 玩完抱抱小屋 | 宝宝挑肥皂、牙刷、面包、鞋子或书，小熊照着做；点一点小熊，泡泡和面包屑就更多 |
+
 三个老游戏在每座剧场都能玩，出题时那张地图的词会多一些：
 
 | 游戏 | 什么时候出现 | 玩法 |
@@ -216,12 +225,14 @@
 | `js/theatre.js` | 四座小剧场：地图上的入口、选游戏的画面、挑词的偏好，和各个游戏共用的部分 |
 | `js/play-mix.js`、`js/play-boss.js`、`js/play-story.js` | 魔法拼词机、小熊听你的、会变的小故事 |
 | `js/show-fashion.js`、`js/show-shadow.js`、`js/show-puppet.js` | 后三座剧场的演出：时装秀、谁的影子、木偶戏 |
+| `js/songs.js` | 四首儿歌共用的部分：打拍子的乐队、会张嘴的歌手、动物的叫声、等宝宝选 |
+| `js/show-row.js`、`js/show-oldmac.js`、`js/show-twinkle.js`、`js/show-thisway.js` | 四首儿歌：划小船、老麦克唐纳、小星星、洗手刷牙歌 |
 | `js/party.js` | 派对树屋，以及四个派对共用的布置功能 |
 | `js/party-birthday.js`、`js/party-concert.js`、`js/party-pajama.js` | 三个新派对 |
 
 ## 改画面
 
-画面源文件是 `tools/gouache.js`（第一张地图）、`tools/gouache-sea.js`（第二张地图）、`tools/gouache-high.js`（第三张地图和字母）、`tools/gouache-valley.js`（第四张地图）、`tools/gouache-party.js`（三个新派对）、`tools/gouache-mail.js`（小鸭邮差）、`tools/gouache-stage.js`（第一座小剧场和换颜色的东西）、`tools/gouache-shows.js`（后三座剧场和它们的演出道具）、`tools/gouache-grow.js`（第一张地图长大后的岛、小芽、小客人和新朋友）和 `tools/gouache-grow2.js`（后面三张地图的，以及彩色的玩具、图形和衣服）。改完后重新生成图片（需要 Python 和 Chrome 或 Edge）：
+画面源文件是 `tools/gouache.js`（第一张地图）、`tools/gouache-sea.js`（第二张地图）、`tools/gouache-high.js`（第三张地图和字母）、`tools/gouache-valley.js`（第四张地图）、`tools/gouache-party.js`（三个新派对）、`tools/gouache-mail.js`（小鸭邮差）、`tools/gouache-stage.js`（第一座小剧场和换颜色的东西）、`tools/gouache-shows.js`（后三座剧场、演出和儿歌的道具）、`tools/gouache-grow.js`（第一张地图长大后的岛、小芽、小客人和新朋友）和 `tools/gouache-grow2.js`（后面三张地图的，以及彩色的玩具、图形和衣服）。改完后重新生成图片（需要 Python 和 Chrome 或 Edge）：
 
 ```
 python tools/bake.py            # 全部

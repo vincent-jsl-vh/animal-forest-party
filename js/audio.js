@@ -120,6 +120,15 @@ const Voice = {
     return parts.length > 1 && parts.every(has) ? parts : [text];
   },
 
+  // Before a song: what is recorded is fetched, what is not goes to the browser voice at once. Both save the wait at the first note.
+  prepare(texts) {
+    const a = this.accentOf(), web = /^http/.test(location.protocol);
+    for (const t of texts) {
+      if (!RECORDED[a].has(this.slug(t))) this.missing.add(this.file(t, a));
+      else if (web) fetch(this.file(t, a)).catch(() => {});
+    }
+  },
+
   hasBaked(accent) {
     return this.baked[this.accentOf(accent)] === true;
   },
@@ -227,13 +236,15 @@ const Voice = {
     return true;
   },
 
-  async play(text, { slow = false, pitch = 1.12, force = false, accent } = {}) {
+  // `fit`: the words of a song have this many seconds, whatever pace the parent has chosen.
+  async play(text, { slow = false, pitch = 1.12, force = false, accent, fit = 0 } = {}) {
     while (!force && Pause.n) await Pause.gate();
     this.stop();
     const acc = this.accentOf(accent);
     const isSlow = Store.s.settings.rate === 'slow';
-    const synthRate = (isSlow ? 0.74 : 0.94) * (slow ? 0.78 : 1);
-    const fileRate = isSlow ? (slow ? 0.82 : 0.86) : (slow ? 0.88 : 1);
+    const within = (v, low, high) => Math.min(high, Math.max(low, v));
+    const synthRate = fit ? within(text.length * 0.07 / fit, 0.8, 1.3) : (isSlow ? 0.74 : 0.94) * (slow ? 0.78 : 1);
+    let fileRate = isSlow ? (slow ? 0.82 : 0.86) : (slow ? 0.88 : 1);
     const guess = 400 + text.length * 70 / synthRate;
     const url = this.file(text, acc);
     const tryFile = !!url && !this.missing.has(url) && typeof Audio !== 'undefined' && !(this.baked[acc] === false && (this.fileFails[acc] || 0) >= 3);
@@ -342,6 +353,7 @@ const Voice = {
         this.baked[acc] = true;
         this.fileFails[acc] = 0;
         this.missing.delete(url);
+        if (fit && a.duration > 0) fileRate = within(a.duration / fit, 0.8, 1.32);
         applyRate(a);
         if (Number.isFinite(a.duration) && a.duration > 0) {
           clearTimeout(watchdog);
@@ -632,7 +644,7 @@ const Music = {
   },
   hz(n) {
     const semis = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[n[0]];
-    return 440 * 2 ** ((semis + (n[1] - 4) * 12 - 9) / 12);
+    return 440 * 2 ** ((semis + (n[1] === '#') + (n[n.length - 1] - 4) * 12 - 9) / 12);
   },
   start(song = 'forest') {
     this.song = song;

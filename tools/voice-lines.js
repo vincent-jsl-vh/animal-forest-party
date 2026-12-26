@@ -23,7 +23,7 @@ const G = vm.runInContext(`({ GROUPS, ALL_WORDS, LETTERS, ABC, ANIMALS, COLORS, 
   HERDS, BALLOONS, DISHES, WISHES, COLOR_PAIRS, NUMBER_PAIRS, PLANKS, TREATS, DANCERS, SAY_ALOUD, GUESTS, FRIENDS,
   partsOf, plural, callOf, ING, DOING, BATHS, WASH_BOTH, TOUCH_BOTH, FACE_PAINT, TRAFFIC, TRIPS, BUSY, FIRST_THEN, OUTFIT, LOOKS,
   PHOTO_BOTH, PHOTO_WITH, FOOD_FOR, RECIPES, PLAYTHINGS, TIDY_BOTH, AT_HOME, FAMILY_FUN, IN_THE_SKY, SKY_MIX,
-  HARVEST, VEGGIES_FOR, SHOALS, ON_TOP, PANES, BLOCKS, MOODS, TWO_MOODS, IN_THE_DARK, HIDDEN,
+  macWords, rowWords, twinkleWords, wayWords, HARVEST, VEGGIES_FOR, SHOALS, ON_TOP, PANES, BLOCKS, MOODS, TWO_MOODS, IN_THE_DARK, HIDDEN,
   kindOf, OBEY, HEROES, STORY_PLACES, SURPRISES, TALE_ENDS })`, box);
 const { cap } = G, from = id => G.GROUPS.filter(g => g.from === id).flatMap(g => g.words), called = Object.values(G.CALL), players = Object.keys(G.BAND);
 const spoken = [...G.ALL_WORDS, ...G.LETTERS, ...G.DECOR, ...G.FRIENDS];
@@ -132,6 +132,8 @@ for (const f of order) {
 }
 for (const w of G.ALL_WORDS) { out.add(G.introOf(w)); out.add(G.thatIs(w)); }
 for (const k of G.LETTERS) { out.add(G.isFor(k)); out.add(`${k}. ${G.isFor(k)}`); }       // the second one is in the parent area
+
+for (const t of [G.macWords, G.rowWords, G.twinkleWords, G.wayWords].flatMap(f => f())) out.add(t);                                                    // the words of the songs, line by line
 
 if (unknown.size) { console.error('No row in FILL for:\n' + [...unknown].join('\n')); process.exit(1); }
 const { slug, clauses } = vm.runInContext('({ slug: t => Voice.slug(t), clauses: t => Voice.clauses(t) })', box), VOICE = path.join(JS, '..', 'voice');

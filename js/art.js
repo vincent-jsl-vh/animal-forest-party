@@ -82,7 +82,7 @@ function shoesOn(id, c) {
 }
 // Hats and caps fit every animal: [middle, top] of its head, in the 345 x 405 picture. The woolly hat is drawn for the bear.
 const HEAD_TOP = { bear: [160, 66], cat: [160, 74], dog: [160, 72], rabbit: [160, 104], duck: [124, 74], pig: [160, 66], cow: [160, 60], sheep: [160, 66], horse: [160, 60], hen: [124, 62], lion: [160, 46], monkey: [160, 58], elephant: [160, 62], panda: [160, 66], zebra: [158, 62] };
-const TOPS = { partyhat: [92, 110, 22], nightcap: [168, 146, 44], postcap: [142, 98, 34] };     // width, height, how deep it sits
+const TOPS = { partyhat: [92, 110, 22], nightcap: [168, 146, 44], postcap: [142, 98, 34], strawhat: [208, 100, 42] };     // width, height, how deep it sits
 const hatOn = (id, hat) => worn1(hat, HEAD_TOP[id][0] - HEAD_TOP.bear[0], HEAD_TOP[id][1] - HEAD_TOP.bear[1]);
 const onTop = (id, c) => { const [x, y] = HEAD_TOP[id], [w, h, deep] = TOPS[c]; return image(c, w, h, 'cap', x - w * (c === 'nightcap' ? 0.44 : 0.5), y - h + deep); };
 // `kin` dresses the bear as a member of its family; the baby is the same bear, smaller.
@@ -258,6 +258,19 @@ function spell(word, lit = learnedLetters().includes(word[0].toUpperCase())) {
 }
 
 /* ---------- loading ---------- */
+// A picture that did not arrive (no network for a moment) stays invisible, without the browser's sign for a broken one,
+// and is asked for again after 1, 3, 9 and 27 seconds, and as soon as the network is back.
+const lost = new Set();
+const askAgain = n => { if (!lost.delete(n) || !n.isConnected) return; const k = n.tagName === 'IMG' ? 'src' : 'href'; n.setAttribute(k, n.getAttribute(k)); };
+document.addEventListener('error', e => {
+  const n = e.target, times = Number(n.dataset && n.dataset.lost) || 0;
+  if (!/^(img|image)$/i.test(n.tagName || '') || !/^img\//.test(n.getAttribute('src') || n.getAttribute('href') || '')) return;
+  n.style.opacity = 0; n.dataset.lost = times + 1; lost.add(n);
+  if (times < 4) setTimeout(askAgain, 1000 * 3 ** times, n);
+}, true);
+document.addEventListener('load', e => { const n = e.target; if (n.dataset && n.dataset.lost) { delete n.dataset.lost; lost.delete(n); n.style.opacity = ''; } }, true);
+addEventListener('online', () => [...lost].forEach(askAgain));
+
 const Pictures = {
   first: ['bg-meadow', 'cloud', 'word-animal', 'word-forest', 'word-party', 'disc-orange', 'icon-play', 'bear-arm', 'bear-armup', 'duck-bill', ...ANIMALS.flatMap(a => [`${a}-body`, `${a}-head`])],
   rest: ['duck-billopen', 'bg-sea', 'map-meadow', 'map-picnic', 'map-bridge', 'map-cave', 'map-party', 'star', 'hand', 'disc-cream', 'disc-green', 'icon-map', 'icon-speaker', 'icon-mic', 'icon-clap', 'icon-note',
@@ -271,7 +284,7 @@ const Pictures = {
     'bg-home', 'pane', 'frame', 'heart', ...FAMILY.flatMap(k => [`kin-${k}-body`, `kin-${k}-head`]), 'bg-sky', 'crescent', 'cloudy', 'rain', 'map-concert', 'bg-concert', 'podium', 'drum', 'guitar', 'trumpet', 'piano', 'bells',
     'bg-valley', 'map-garden', 'map-reef', 'map-castle', 'map-hugs', 'map-room', 'bg-garden', 'mound', 'basket', ...VEGGIES, 'bg-reef', 'sub', ...SEA,
     'bg-castle', 'castle', ...SHAPES.map(w => FILE[w] || w), 'bg-hugs', 'bg-room', ...BEDROOM, 'map-pajama', 'bg-pajama', 'tent', 'nightcap', 'kin-pajama-body', ...COLORS.map(c => `lamp-${c}`),
-    'map-play', 'bg-stage', 'bg-stagetall', 'mixer', 'horn', 'popbook', ...COLORS.map(c => `pot-${c}`), 'gift-red', 'gift-green',
+    'map-play', 'bg-stage', 'bg-stagetall', 'mixer', 'horn', 'popbook', 'row', 'rowboat', 'rowboatin', 'oar', 'pier', 'lily', 'strawhat', ...COLORS.map(c => `pot-${c}`), 'gift-red', 'gift-green',
     'bg-mail', 'postcap', 'wear-mailbag', 'letterback', ...COLORS.flatMap(c => [`letterfront-${c}`, `letterflap-${c}`]),
     ...Object.keys(DYED).flatMap(w => [...COLORS, 'plain'].filter(c => c !== DYED[w]).map(c => `${w}-${c}`))],
   // Islands that grow need these; nobody downloads them before the first five islands are finished.
@@ -279,7 +292,7 @@ const Pictures = {
     ...Object.keys(PAINTED).filter(w => !(w in DYED)).flatMap(w => COLORS.filter(c => c !== PAINTED[w]).map(c => `${w}-${c}`)),
     ...CLOTHES.flatMap(w => COLORS.filter(c => c !== DYED[w]).map(c => `wear-${w}-${c}`)), ...COLORS.map(c => `dab-${c}`), 'bowl'],
   // The theatres of the later maps, for whoever gets that far.
-  shows: ['map-shore', 'map-tent', 'map-court', 'wardrobe', 'shadowbox', 'puppets', 'bg-shore', 'bg-shoretall', 'rail', 'bg-tent', 'bg-tenttall', 'screen', 'bg-court', 'bg-courttall', 'cross'],
+  shows: ['oldmac', 'twinkle', 'thisway', 'toothbrush', 'soapbar', 'map-shore', 'map-tent', 'map-court', 'wardrobe', 'shadowbox', 'puppets', 'bg-shore', 'bg-shoretall', 'rail', 'bg-tent', 'bg-tenttall', 'screen', 'bg-court', 'bg-courttall', 'cross'],
   have: new Set(), coming: new Map(),
   // Every picture is asked for once, and nobody waits longer than 6 seconds for it.
   fetch(url) {

@@ -41,7 +41,7 @@ function partyRoom(sc, { keep, key, icon = ICONS.note, need = 5, sides = false, 
       item.x = Math.min(0.97, Math.max(0.03, (e.clientX - r.left) / r.width));
       item.y = Math.min(0.97, Math.max(0.05, (e.clientY - r.top) / r.height));
       put(); n.style.zIndex = 200;
-      dock.classList.toggle('drop', overDock(e));
+      dock.classList.toggle('taking', overDock(e));
     };
     n.addEventListener('pointerdown', e => { if (!start) n.grab(e); });
     n.addEventListener('pointermove', e => {
@@ -51,7 +51,7 @@ function partyRoom(sc, { keep, key, icon = ICONS.note, need = 5, sides = false, 
     });
     const end = e => {
       if (!start || e.pointerId !== start.id) return;
-      start = null; n.classList.remove('held'); dock.classList.remove('drop'); put();
+      start = null; n.classList.remove('held'); dock.classList.remove('taking'); put();
       if (!moved && !n.justMade) { speakItem(item.id, n); return; }
       n.justMade = false;
       if (overDock(e)) { remove(item, n); return; }        // back into the basket

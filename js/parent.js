@@ -146,7 +146,7 @@ const Parent = {
           <label class="switch"><input type="checkbox" id="unlock-all"${set.unlockAll ? ' checked' : ''}><span>全部解锁，可自由选择</span></label>
           <ul class="levels">${ROUTE.map(x => `<li><span class="pic">${x.letters ? x.letters.map(wordArt).join('') : grownArt(x.id)}</span><span><b>${x.zh}</b><small>${x.name} · ${Store.s.done[x.id] ? `完成 ${Store.s.done[x.id]} 次` : '还没完成'}</small></span><button type="button" class="btn" data-go="${x.id}">直接去</button></li>`).join('')}</ul>
           ${this.growth()}
-          <h3>小剧场</h3><p class="hint">每张地图下方有一座小剧场，用学过的词玩，不教新词，也不会挡住下一座岛。三个老游戏在哪座剧场都能玩，会多出那张地图的词：「魔法拼词机」在彩虹搭桥谷之后出现，把两个词连成 “red car” 这样的短语；「会变的小故事」在森林派对之后；「小熊听你的」在蹦蹦跳沙滩之后，宝宝说 “jump”，小熊就跳，没听清时点图片也行。后面三座剧场各有一场自己的演出：海边的「小动物时装秀」听 “Red hat!” 给小动物穿戴，再走红毯；帐篷里的「谁的影子」听词找影子、看影子猜是谁；城堡里的「小小木偶戏」由宝宝挑木偶、心情和动作。</p>
+          <h3>小剧场</h3><p class="hint">每张地图下方有一座小剧场，用学过的词玩，不教新词，也不会挡住下一座岛。三个老游戏在哪座剧场都能玩，会多出那张地图的词：「魔法拼词机」在彩虹搭桥谷之后出现，把两个词连成 “red car” 这样的短语；「会变的小故事」在森林派对之后；「小熊听你的」在蹦蹦跳沙滩之后，宝宝说 “jump”，小熊就跳，没听清时点图片也行。每座剧场还有一首传统儿歌，歌词由声音跟着旋律念，不是真唱：「划呀划呀划小船」点小船就划一桨，宝宝挑谁上船；「老麦克唐纳有个农场」音乐会停下来等宝宝点一只动物；「一闪一闪小星星」点哪颗星都会弹出旋律的下一个音；「洗手刷牙歌」挑一样东西，小熊照着做。后面三座剧场另有自己的演出：「小动物时装秀」听 “Red hat!” 给小动物穿戴，再走红毯；帐篷里的「谁的影子」听词找影子、看影子猜是谁；城堡里的「小小木偶戏」由宝宝挑木偶、心情和动作。</p>
           <ul class="levels">${[...PLAYS].sort((a, b) => (a.page || 0) - (b.page || 0)).map(x => `<li><span class="pic">${pic(x.art)}</span><span><b>${x.zh}</b><small>${x.name} · ${x.page ? `${THEATRES[x.page].zh} · ` : ''}${Store.s.done[x.id] ? `完成 ${Store.s.done[x.id]} 次` : '还没完成'}</small></span><button type="button" class="btn" data-go="${x.id}">直接去</button></li>`).join('')}</ul>
         </section>
         <section><h2>陪玩小建议</h2>

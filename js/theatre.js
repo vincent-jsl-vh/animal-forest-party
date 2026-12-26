@@ -1,5 +1,5 @@
 'use strict';
-// A little theatre stands on every map. Each has its own stage and, from the second on, a show of its own:
+// A little theatre stands on every map. Each has its own stage and a song of its own (songs.js), and from the second on a show:
 // clothes by the sea, shadows in the tent, puppets in the castle. The three games of the first one can be played in all.
 // Only words the child already knows are used; nothing new is learned here and nothing on the map waits for it.
 
@@ -13,6 +13,10 @@ let stageAt = 0;                                 // the theatre the child is in
 
 // `page`: the map whose own show this is; the others are played everywhere.
 const PLAYS = [
+  { id: 'row', page: 0, name: 'Row Your Boat', zh: '划呀划呀划小船', call: 'Row Your Boat!', after: 'bridge', art: 'row' },
+  { id: 'oldmac', page: 1, name: 'Old MacDonald', zh: '老麦克唐纳有个农场', call: 'Old MacDonald!', after: 'farm', art: 'oldmac' },
+  { id: 'twinkle', page: 2, name: 'Twinkle, Twinkle', zh: '一闪一闪小星星', call: 'Twinkle, Twinkle!', after: 'sky', art: 'twinkle' },
+  { id: 'thisway', page: 3, name: 'This Is the Way', zh: '洗手刷牙歌', call: 'This Is the Way!', after: 'hugs', art: 'thisway' },
   { id: 'fashion', page: 1, name: 'Fashion Show', zh: '小动物时装秀', call: 'The fashion show!', after: 'snow', art: 'wardrobe' },
   { id: 'shadow', page: 2, name: 'Shadow Show', zh: '谁的影子', call: 'The shadow show!', after: 'toys', art: 'shadowbox' },
   { id: 'puppet', page: 3, name: 'Puppet Show', zh: '小小木偶戏', call: 'The puppet show!', after: 'hugs', art: 'puppets' },
