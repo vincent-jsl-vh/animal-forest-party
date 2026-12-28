@@ -9,7 +9,7 @@
 // Statements and orders can also take their last words from another whole sentence: "The cat wants the" + "red bus.".
 // Plain strings are found by themselves. A pattern such as `Where is the ${word}?` needs a row in FILL below;
 // a pattern without a row stops the tool, so new game text cannot stay without a recording unnoticed.
-// Patterns that put two free words together have thousands of sentences: they are in SPOKEN_LIVE and stay with the browser voice.
+// Keep to one free word or phrase in a sentence of the game. "The ${hero} likes the ${thing}!" would be hundreds of recordings, "The ${hero} likes it!" is a few.
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const JS = path.join(__dirname, '..', 'js');
 
@@ -24,22 +24,23 @@ const G = vm.runInContext(`({ GROUPS, ALL_WORDS, LETTERS, ABC, ANIMALS, COLORS, 
   partsOf, plural, callOf, ING, DOING, BATHS, WASH_BOTH, TOUCH_BOTH, FACE_PAINT, TRAFFIC, TRIPS, BUSY, FIRST_THEN, OUTFIT, LOOKS,
   PHOTO_BOTH, PHOTO_WITH, FOOD_FOR, RECIPES, PLAYTHINGS, TIDY_BOTH, AT_HOME, FAMILY_FUN, IN_THE_SKY, SKY_MIX,
   macWords, rowWords, twinkleWords, wayWords, HARVEST, VEGGIES_FOR, SHOALS, ON_TOP, PANES, BLOCKS, MOODS, TWO_MOODS, IN_THE_DARK, HIDDEN,
-  kindOf, OBEY, HEROES, STORY_PLACES, SURPRISES, TALE_ENDS })`, box);
+  kindOf, MIX, OBEY, HEROES, STORY_PLACES, SURPRISES, TALE_ENDS })`, box);
 const { cap } = G, from = id => G.GROUPS.filter(g => g.from === id).flatMap(g => g.words), called = Object.values(G.CALL), players = Object.keys(G.BAND);
 const spoken = [...G.ALL_WORDS, ...G.LETTERS, ...G.DECOR, ...G.FRIENDS];
 const each = (list, f) => list.map(f);
 
 const PARTS = new Set(from('hill'));
-// The little theatre: what can be in the present, and the end of the story as long as the hero is alone.
+// The little theatre: what the magic machine can make, what can be in the present, and the end of the story for the hero alone and with a friend.
+const mixed = Object.values(G.MIX).flatMap(m => m.first.flatMap(a => m.second.map(b => G.phrase(a, b))));
 const places = Object.values(G.STORY_PLACES), presents = Object.entries(G.SURPRISES).filter(([kind]) => kind !== 'feeling').flatMap(([, v]) => v.words);
-const named = presents.map(w => (G.kindOf(w) === 'sky' ? cap(w) : cap(G.withArticle(w)))), ending = act => each(G.HEROES, h => G.TALE_ENDS[act]({ hero: h, friend: '', both: `The ${h}` }));
+const named = presents.map(w => (G.kindOf(w) === 'sky' ? cap(w) : cap(G.withArticle(w)))), ending = act => [...each(G.HEROES, h => G.TALE_ENDS[act]({ hero: h, friend: '', both: `The ${h}` })), G.TALE_ENDS[act]({ friend: 'friend', both: 'They' })];
 const s1 = "${s.friend ? '' : 's'}";
 const FILL = {
   '${cap(w)}!': each(spoken, w => `${cap(w)}!`), '${cap(w)}.': each([...G.ALL_WORDS, ...G.LETTERS], w => `${cap(w)}.`),
   '${letter}!': [], '${k}!': [], '${k}.': [], '${cap(word)}!': [], '${cap(word)}.': [], '${cap(id)}!': [], '${cap(a)}!': [], '${cap(a)}.': [],
   '${cap(say)}.': [], '${cap(NUMBERS[n])}!': [], '${cap(NUMBERS[i])}!': [], '${cap(COLORS[k])}!': [],                                  // all inside the first two
   'Yes! ${cap(word)}!': each(G.ALL_WORDS, w => `Yes! ${cap(w)}!`), 'Yes! ${k}!': each(G.LETTERS, k => `Yes! ${k}!`),
-  'Say: ${word}!': each([...G.ALL_WORDS, ...G.SAY_ALOUD], w => `Say: ${w}!`),
+  'Say: ${word}!': each([...G.ALL_WORDS, ...G.SAY_ALOUD, ...mixed], w => `Say: ${w}!`),
   'Wow! ${cap(word)}! Perfect!': each(G.ALL_WORDS, w => `Wow! ${cap(w)}! Perfect!`), 'Yes! ${cap(word)}! Great job!': each(G.ALL_WORDS, w => `Yes! ${cap(w)}! Great job!`),
   // islands
   'Where is the ${word}?': each(['meadow', 'garden', 'reef', 'room', 'town', 'zoo'].flatMap(from), w => `Where is the ${w}?`), 'Hello, ${word}!': each(from('meadow'), w => `Hello, ${w}!`),
@@ -60,7 +61,7 @@ const FILL = {
   'Put the ${word} on the castle!': each(from('castle'), w => `Put the ${w} on the castle!`), 'A ${word} window!': each(from('castle'), w => `A ${w} window!`),
   'Who is ${word}?': each(from('hugs'), w => `Who is ${w}?`), 'I see the ${word}!': each(from('room'), w => `I see the ${w}!`),
   // islands that grow
-  '${cap(text)}!': each(G.SAY_ALOUD, t => `${cap(t)}!`), '${cap(food)}!': [], '${cap(NUMBERS[k])}!': [], '${cap(NUMBERS[k++])}!': [],
+  '${cap(text)}!': each([...G.SAY_ALOUD, ...mixed], t => `${cap(t)}!`), '${cap(food)}!': [], '${cap(NUMBERS[k])}!': [], '${cap(NUMBERS[k++])}!': [],
   'Where are the ${text}?': each([...G.HERDS, ...G.SHOALS], t => `Where are the ${t}?`), '${cap(withArticle(text))}, please!': each(G.DISHES, t => `${cap(G.withArticle(t))}, please!`),
   'Find the ${who} with the ${color} balloon!': each(G.BALLOONS, t => `Find the ${t.split(' ')[1]} with the ${t.split(' ')[0]} balloon!`), 'Yes! The ${who} has a ${color} balloon!': each(G.BALLOONS, t => `Yes! The ${t.split(' ')[1]} has a ${t.split(' ')[0]} balloon!`),
   'The ${who} wants ${dishName(food)}.': each(G.WISHES, ([a, f]) => `The ${a} wants ${G.dishName(f)}.`), '${cap(phrase(n, what))}, please!': each(G.TREATS, ([n, w]) => `${cap(G.phrase(n, w))}, please!`),
@@ -85,10 +86,12 @@ const FILL = {
   // little theatre
   'Look! I can ${w}!': each(G.ACTIONS, w => `Look! I can ${w}!`), 'I like my ${w}!': [], "I'm ${w}!": each(from('hugs'), w => `I'm ${w}!`), 'Hello, ${w}!': each(G.HEROES, w => `Hello, ${w}!`), 'Go, ${w}, go!': [],
   '${cap(word)}! Okay!': each(G.ALL_WORDS.filter(w => G.OBEY[G.kindOf(w)]), w => `${cap(w)}! Okay!`),
-  'The ${s.hero}!': each(G.HEROES, h => `The ${h}!`), 'The ${s.hero}.': each(G.HEROES, h => `The ${h}.`), 'Good night, ${s.hero}!': ending('sleep'), 'Where does the ${s.hero} go?': each(G.HEROES, h => `Where does the ${h} go?`),
+  'The ${s.hero}!': each(G.HEROES, h => `The ${h}!`), 'The ${s.hero}.': each(G.HEROES, h => `The ${h}.`), 'Good night, ${s.hero}!': each(G.HEROES, h => `Good night, ${h}!`), 'Where does the ${s.hero} go?': each(G.HEROES, h => `Where does the ${h} go?`),
   'To ${STORY_PLACES[s.place]}!': each(places, p => `To ${p}!`), '${cap(STORY_PLACES[s.place])}.': each(places, p => `${cap(p)}.`), 'Oh no! The ${s.hero} is ${w}.': G.HEROES.flatMap(h => ['sad', 'scared'].map(w => `Oh no! The ${h} is ${w}.`)),
   '${cap(withArticle(thing))}!': each(named, t => `${t}!`), '${cap(withArticle(thing))}.': each(named, t => `${t}.`), '${cap(thing)}.': [], '${cap(act)}!': [],
   ['${s.both} dance' + s1 + ' and dance' + s1 + '!']: ending('dance'), ['${s.both} jump' + s1 + ' up and down!']: ending('jump'), ['${s.both} run' + s1 + ' home!']: ending('run'), ['${s.both} eat' + s1 + ' an apple!']: ending('eat'),
+  '${cap(text)}! Please!': each(mixed, t => `${cap(t)}! Please!`), 'The ${s.hero} likes it!': each(G.HEROES, h => `The ${h} likes it!`),
+  'One day, the ${s.hero} goes on a trip. To ${STORY_PLACES[s.place]}!': G.HEROES.flatMap(h => places.map(p => `One day, the ${h} goes on a trip. To ${p}!`)),
   // the shows of the later theatres: nothing but words and sentences from the rows above
   'Hello, ${m.who}!': [], '${cap(said)}!': [], 'The ${p.who}!': [], "I'm ${p.mood}!": [], '${cap(p.act)}!': [], 'Look! I can ${p.act}!': [],
   'Who is ${run.list[a].mood}?': [], 'Who can ${run.list[b].act}?': [], 'Yes! ${cap(p[key])}!': [],
@@ -112,8 +115,6 @@ const FILL = {
   "${p.letters.join('! ')}!": each(G.STOPS, s => `${s.letters.join('! ')}!`),
 };
 
-const SPOKEN_LIVE = new Set(['${pairName(text)}!', '${cap(text)}, please!', 'The ${s.hero} and the ${w} are friends!', 'The ${s.hero} likes the ${w}!', 'One day, the ${s.hero} goes to ${STORY_PLACES[s.place]}.']);
-
 const out = new Set(), unknown = new Set();
 const source = f => fs.readFileSync(path.join(JS, f), 'utf8').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
 for (const f of order) {
@@ -127,7 +128,7 @@ for (const f of order) {
   for (const m of s.matchAll(/`((?:[^`\\\n$]|\$\{(?:[^{}`]|`[^`]*`)*\})*[.!?])`/g)) {
     const t = m[1];
     if (!t.includes('${') || /[<>=:;/#]|--|px/.test(t.replace(/\$\{(?:[^{}`]|`[^`]*`)*\}/g, '').replace('Say:', 'Say'))) continue;
-    if (FILL[t]) FILL[t].forEach(x => out.add(x)); else if (!SPOKEN_LIVE.has(t)) unknown.add(`${f}: ${t}`);
+    if (FILL[t]) FILL[t].forEach(x => out.add(x)); else unknown.add(`${f}: ${t}`);
   }
 }
 for (const w of G.ALL_WORDS) { out.add(G.introOf(w)); out.add(G.thatIs(w)); }

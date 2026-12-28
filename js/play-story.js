@@ -1,8 +1,9 @@
 'use strict';
 // A story that is different every time: the child chooses who goes where, opens one of three presents,
 // and decides how it goes on. At the end the whole story is told once more with its pictures.
+// No sentence names two things the child chose ("The cat likes it!"): only so can all of them be recorded.
 
-// "goes to ..." for the islands that can be a place in a story (not every picture has a floor or shows the place).
+// "To ...!" for the islands that can be a place in a story (not every picture has a floor or shows the place).
 const STORY_PLACES = {
   meadow: 'the meadow', picnic: 'the river', cave: 'the cave', farm: 'the farm', hill: 'the hill', town: 'the town', beach: 'the beach', snow: 'the snow',
   zoo: 'the zoo', kitchen: 'the kitchen', toys: 'the toy room', home: 'the house', garden: 'the garden', reef: 'the sea',
@@ -15,7 +16,7 @@ const SURPRISES = {
     s.found.innerHTML = ANIMAL_ART[w](); s.found.classList.add('is-open', 'grown'); s.friend = w;
     await s.sc.lines([() => { Sfx.animal(w); hop(s.found, 12); }, `Hello, ${w}!`]);
     s.found.classList.remove('is-open'); s.found.classList.add('is-happy');
-    await s.sc.lines([`The ${s.hero} and the ${w} are friends!`]);
+    await s.sc.lines(['Now they are friends!']);
   } },
   vehicle: { words: VEHICLES, happens: async (s, w) => {
     s.found.classList.add('grown');
@@ -29,7 +30,7 @@ const SURPRISES = {
     await s.sc.wait(1100);
     ride.remove(); s.found.style.visibility = ''; s.node.style.visibility = '';
     hop(s.node);
-    await s.sc.lines([`The ${s.hero} likes the ${w}!`]);
+    await s.sc.lines([`The ${s.hero} likes it!`]);
   } },
   treat: { words: [...FRUITS, ...FOOD.filter(w => w !== 'egg')], happens: async (s, w) => {
     await fly(s.sc, wordArt(w), s.found, s.node, { ms: 620 });
@@ -37,11 +38,11 @@ const SURPRISES = {
     s.node.classList.add('is-chewing'); Sfx.crunch();
     await s.sc.lines(['Yum, yum!', () => Sfx.crunch()]);
     s.node.classList.remove('is-chewing'); s.found.style.visibility = '';
-    await s.sc.lines([`The ${s.hero} likes the ${w}!`]);
+    await s.sc.lines([`The ${s.hero} likes it!`]);
   } },
   toy: { words: TOYS, happens: async (s, w) => {
     hop(s.found, 16);
-    await s.sc.lines([TRICK[w], () => { hop(s.found, 16); hop(s.node, 10); }, `The ${s.hero} likes the ${w}!`]);
+    await s.sc.lines([TRICK[w], () => { hop(s.found, 16); hop(s.node, 10); }, `The ${s.hero} likes it!`]);
   } },
   sky: { words: SKY, happens: async (s, w) => {
     const show = el('div', `sky-show on-${w}`, SKY_SHOW[w]());
@@ -110,7 +111,7 @@ Scenes.story = async sc => {
   sc.guard(animate(sc.back, [{ opacity: 0 }, { opacity: 1 }], 500));
   s.node = sc.add(el('div', 'tale-hero', ANIMAL_ART[s.hero]()));
   animate(s.node, [{ transform: 'translateX(-90%)' }, { transform: 'translateX(-60%) translateY(-6%)' }, { transform: 'translateX(-30%)' }, { transform: 'translateX(-12%) translateY(-6%)' }, { transform: 'none' }], 1200, { easing: 'linear' });
-  await sc.lines([`One day, the ${s.hero} goes to ${STORY_PLACES[s.place]}.`]);
+  await sc.lines([`One day, the ${s.hero} goes on a trip. To ${STORY_PLACES[s.place]}!`]);
 
   // Three presents. What is inside was seen least often so far.
   const kinds = Object.keys(SURPRISES).filter(k => k === 'feeling' ? words.includes('sad') && !FACES[s.hero].bill : SURPRISES[k].words.filter(w => words.includes(w) && w !== s.hero).length);
@@ -130,7 +131,7 @@ Scenes.story = async sc => {
     Store.count(thing, 'heard');
   }
   await SURPRISES[kind].happens(s, thing);
-  if (s.friend) s.both = `The ${s.hero} and the ${s.friend}`;
+  if (s.friend) s.both = 'They';
   if ($('.brolly', s.node)) $('.brolly', s.node).remove();
 
   // What next? With action words the child decides, without them they simply dance.

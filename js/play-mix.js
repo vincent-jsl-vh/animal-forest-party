@@ -1,6 +1,7 @@
 'use strict';
 // The magic machine: two words go in, one funny thing comes out. "Red car", "two cats", "happy dog".
 // Bear orders, the child puts both words into the machine; the order of the two does not matter.
+// The pair is always said in the same way ("Red car!"), so one recording serves the order, the result and "Your turn!".
 
 // What can stand behind a colour, a number or a feeling.
 const COUNTED = [...ANIMALS, ...FARM, ...ZOO, ...SEA, ...FRUITS, ...VEGGIES, ...VEHICLES, ...TOYS, 'egg', 'cake', 'cup', 'book', 'chair'].filter(w => !['grape', 'corn'].includes(w));
@@ -29,8 +30,6 @@ function mixOrders(n) {
   return list;
 }
 const isPair = text => typeof text === 'string' && partsOf(text).length === 2 && partsOf(text).every(w => KIND[w]);
-// "A red car!", "Two cats!", "Red shoes!"
-const pairName = text => { const [a, b] = partsOf(text); return cap(kindOf(a) === 'number' || PLURAL.has(b) ? text : withArticle(text)); };
 const thatWas = w => (['color', 'number'].includes(kindOf(w)) ? `That's ${w}.` : thatIs(w));
 
 // A question with two answers. Each one is counted for itself.
@@ -109,7 +108,7 @@ Scenes.mix = async sc => {
     Sfx.good(); Confetti.burst(26); popOut(made);
     bear.classList.add('is-open');
     const [a, b] = partsOf(text);
-    await sc.lines(['Ta-da!', () => Sfx.word(kindOf(a) === 'feeling' ? a : b), `${pairName(text)}!`]);
+    await sc.lines(['Ta-da!', () => Sfx.word(kindOf(a) === 'feeling' ? a : b), `${cap(text)}!`]);
     bear.classList.remove('is-open'); bear.classList.add('is-happy');
     return made;
   };
@@ -138,7 +137,7 @@ Scenes.mix = async sc => {
     const nodes = [L[firsts.indexOf(a)], R[seconds.indexOf(b)]];
     quiz = new PairQuiz(sc, {
       pair: [a, b], nodes, wrongLine: thatWas,
-      lines: [`${cap(text)}, please!`], again: [`${cap(text)}, please!`],
+      lines: [`${cap(text)}! Please!`], again: [`${cap(text)}! Please!`],
       onPart: (w, node) => { const side = w === b ? 1 : 0; got.push(feed(w, node, side, side ? m.show : mixerCard)); sc.say(`${cap(w)}!`); },
     });
     const stopHand = first ? showHand(sc, nodes[0], machine) : null;
